@@ -15,13 +15,26 @@ export default async function CustomerDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const customer = await prisma.customer.findUnique({
-    where: { id },
-    include: { projects: { orderBy: { createdAt: "desc" }, include: { barrel: { select: { id: true, projectId: true } }, barrels: { orderBy: { createdAt: "asc" }, take: 1 } } } },
-  });
-
+  const customer = await prisma.customer.findUnique({ where: { id } });
   if (!customer) notFound();
-  const regions = await listRegionOptions();
+
+  // Grouped by BARREL (permanent): each barrel lists every wine made in it,
+  // current one first, then the previous ones from newest to oldest.
+  const wineInclude = { bottling: { orderBy: [{ bottlingDate: "desc" as const }, { createdAt: "desc" as const }], take: 1 } };
+  const [barrels, looseProjects, regions] = await Promise.all([
+    prisma.barrel.findMany({
+      where: { OR: [{ project: { customerId: id } }, { productions: { some: { customerId: id } } }] },
+      orderBy: { number: "asc" },
+      include: {
+        project: { include: wineInclude },
+        productions: { orderBy: [{ startDate: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }], include: wineInclude },
+      },
+    }),
+    // Projects that never had a barrel (should not happen, kept so nothing is hidden).
+    prisma.wineProject.findMany({ where: { customerId: id, barrelId: null, barrels: { none: {} } }, orderBy: { createdAt: "desc" } }),
+    listRegionOptions(),
+  ]);
+  const fmt = (d: Date) => d.toLocaleDateString("es-AR", { day: "numeric", month: "short", year: "numeric" });
 
   return (
     <div className="flex flex-col gap-8">
@@ -49,41 +62,75 @@ export default async function CustomerDetailPage({
       </div>
 
       <div className="grid md:grid-cols-[1fr_320px] gap-6">
-        <Card className="p-0 overflow-hidden">
-          <ul className="divide-y divide-line">
-            {customer.projects.map((p) => (
-              <li key={p.id}>
-                <Link
-                  href={
-                    p.barrels[0]
-                      ? `/dashboard/barrels/${p.barrels[0].id}`
-                      : p.barrel
-                        ? `/dashboard/barrels/${p.barrel.id}?produccion=${p.id}` // a previous wine of that barrel
-                        : "/dashboard/barrels"
-                  }
-                  className="flex items-center justify-between px-5 py-4 hover:bg-surface-2"
-                >
+        <div className="flex flex-col gap-5">
+          {barrels.map((b) => {
+            const wines = [b.project, ...b.productions.filter((p) => p.id !== b.projectId)];
+            return (
+              <Card key={b.id} className="p-0 overflow-hidden">
+                <div className="flex items-center justify-between gap-4 px-5 py-4 border-b border-line">
                   <div>
-                    <span className="block font-medium">{p.name}</span>
-                    <span className="block text-sm text-ink-faint">
-                      {p.variety} {p.vintage ?? ""}
-                    </span>
+                    <span className="block text-xs uppercase tracking-wide text-ink-faint">Barrica</span>
+                    <span className="font-mono text-lg font-semibold text-brass-strong">{b.number}</span>
+                    {b.type && <span className="ml-2 text-sm text-ink-soft">{b.type}</span>}
                   </div>
-                  <Badge tone="brass">{!p.barrels[0] && p.barrel ? "Vino anterior" : PROJECT_STATUS_LABELS[p.status as ProjectStatus]}</Badge>
-                </Link>
-              </li>
-            ))}
-            {customer.projects.length === 0 && (
-              <li className="px-5 py-6 text-sm text-ink-faint">Sin proyectos todavía.</li>
-            )}
-          </ul>
-        </Card>
+                  <Link href={`/dashboard/barrels/${b.id}`}>
+                    <Button variant="secondary" size="sm">Editar</Button>
+                  </Link>
+                </div>
+                <ul className="divide-y divide-line">
+                  {wines.map((w) => {
+                    const current = w.id === b.projectId;
+                    const bottling = w.bottling[0];
+                    return (
+                      <li key={w.id}>
+                        <Link
+                          href={current ? `/dashboard/barrels/${b.id}` : `/dashboard/barrels/${b.id}?produccion=${w.id}`}
+                          className="flex items-center justify-between gap-4 px-5 py-3.5 hover:bg-surface-2"
+                        >
+                          <div className="min-w-0">
+                            <span className="block font-medium">
+                              {w.variety} {w.vintage ?? ""} <span className="text-ink-faint font-normal">· {w.name}</span>
+                            </span>
+                            <span className="block text-xs text-ink-faint mt-0.5">
+                              {w.startDate ? `Crianza desde ${fmt(w.startDate)}` : "Sin fecha de inicio"}
+                              {w.agingEndDate ? ` hasta ${fmt(w.agingEndDate)}` : ""}
+                              {bottling ? ` · Embotellado ${fmt(bottling.bottlingDate)}${bottling.bottleCount ? ` · ${bottling.bottleCount} botellas` : ""}` : ""}
+                            </span>
+                          </div>
+                          {current ? (
+                            <Badge tone="brass">{PROJECT_STATUS_LABELS[w.status as ProjectStatus]}</Badge>
+                          ) : (
+                            <Badge>Vino anterior</Badge>
+                          )}
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </Card>
+            );
+          })}
+
+          {looseProjects.map((p) => (
+            <Card key={p.id}>
+              <span className="block font-medium">{p.variety} {p.vintage ?? ""} · {p.name}</span>
+              <span className="text-xs text-ink-faint">Sin barrica asociada</span>
+            </Card>
+          ))}
+
+          {barrels.length === 0 && looseProjects.length === 0 && (
+            <Card>
+              <p className="text-sm text-ink-faint">Este cliente todavía no tiene barricas.</p>
+            </Card>
+          )}
+        </div>
 
         <Card>
-          <CardTitle>Nuevo proyecto</CardTitle>
+          <CardTitle>Nueva barrica</CardTitle>
+          <p className="text-xs text-ink-faint mt-1">Crea la barrica con su primer vino. Los vinos siguientes se inician desde la barrica.</p>
           <form action={createProject} className="flex flex-col gap-3 mt-3">
             <input type="hidden" name="customerId" value={customer.id} />
-            <Field label="Nombre del proyecto" htmlFor="name">
+            <Field label="Nombre del vino" htmlFor="name">
               <Input id="name" name="name" placeholder="Ej. El Malbec Demo" required />
             </Field>
             <Field label="Variedad" htmlFor="variety">
@@ -106,7 +153,7 @@ export default async function CustomerDetailPage({
               <Input id="barrelNumber" name="barrelNumber" placeholder="CS-025" required />
             </Field>
             <Button type="submit" className="mt-1">
-              Crear proyecto
+              Crear barrica
             </Button>
           </form>
         </Card>
