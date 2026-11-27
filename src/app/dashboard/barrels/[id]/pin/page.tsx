@@ -20,6 +20,7 @@ import { CoverPhotoForm } from "@/components/owners/CoverPhotoForm";
 import { removeBarrelCoverAction, saveBarrelCoverAction } from "@/lib/actions/barrel-cover";
 import { DEFAULT_COVER, resolveCover } from "@/lib/barrel-cover";
 import { barrelPinBadge } from "@/app/dashboard/owners/status";
+import { PinReveal } from "@/components/owners/PinReveal";
 
 /**
  * Admin view of one barrel's ownership: the SHARED PIN, who is assigned,
@@ -76,7 +77,16 @@ export default async function BarrelAccessPage({ params }: { params: Promise<{ i
           <CardTitle>PIN compartido de la barrica</CardTitle>
           <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm mt-3">
             <dt className="text-ink-faint">PIN</dt>
-            <dd>{barrel.pinHash ? `Configurado el ${barrel.pinSetAt?.toLocaleDateString("es-AR")}` : "No configurado"}</dd>
+            <dd className="flex flex-wrap items-center gap-3">
+              {barrel.pinHash ? (
+                <>
+                  <span>Configurado el {barrel.pinSetAt?.toLocaleDateString("es-AR")}</span>
+                  <PinReveal barrelId={barrel.id} size="md" />
+                </>
+              ) : (
+                "No configurado"
+              )}
+            </dd>
             <dt className="text-ink-faint">Enlace pendiente</dt>
             <dd>
               {tokenLive
@@ -86,7 +96,10 @@ export default async function BarrelAccessPage({ params }: { params: Promise<{ i
             <dt className="text-ink-faint">Intentos fallidos</dt>
             <dd>{locked ? `Bloqueado hasta ${barrel.lockedUntil!.toLocaleTimeString("es-AR")}` : barrel.failedPinAttempts}</dd>
           </dl>
-          <p className="text-xs text-ink-faint mt-3">El PIN nunca se guarda ni se puede consultar: solo existe una huella irreversible.</p>
+          <p className="text-xs text-ink-faint mt-3">
+            Solo Dirección puede ver el PIN; se guarda cifrado y cada consulta queda en la auditoría. Los PIN configurados antes de esta
+            función no se pueden recuperar: restablecelo y, cuando el cliente elija el nuevo, vas a poder verlo.
+          </p>
 
           <div className="mt-4 border-l-2 border-brass pl-3 text-sm text-ink-soft">
             <strong className="text-ink">Atención:</strong> este PIN es de la barrica y lo usan <strong>todos</strong> sus dueños. Restablecerlo invalida el PIN actual y cierra las sesiones de

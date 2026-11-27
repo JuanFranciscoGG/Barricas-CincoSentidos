@@ -58,7 +58,7 @@ export function ActivationForm() {
     setPhase({ name: "done", wineToken: res.wineToken });
     setPin("");
     setConfirm("");
-    if (res.wineToken) router.push(`/wine/${res.wineToken}#regalo`);
+    if (res.wineToken) router.push(`/wine/${res.wineToken}`);
   }
 
   return (
@@ -90,7 +90,7 @@ export function ActivationForm() {
             {phase.purpose === "reset" ? "Elegí el PIN nuevo" : "Elegí el PIN"} de la barrica {phase.barrelNumber}.
           </h1>
           <p style={{ marginTop: 16, fontSize: 17, lineHeight: 1.55, color: "var(--cs-ink-soft)" }}>
-            Es un PIN de 6 números compartido por todos los dueños de esta barrica: con él se edita la historia y se dedican botellas desde su página. Compartilo solo con ellos; la bodega no puede verlo.
+            Es un PIN de 6 números compartido por todos los dueños de esta barrica: con él se edita la historia y se dedican botellas desde su página. Compartilo solo con ellos. La bodega lo tiene guardado de forma segura por si lo olvidás.
           </p>
           <label className="block" style={{ marginTop: 32 }}>
             <span className="cs-eyebrow">PIN</span>

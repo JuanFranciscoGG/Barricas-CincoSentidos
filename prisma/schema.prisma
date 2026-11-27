@@ -156,9 +156,13 @@ model Barrel {
   pinTokens  BarrelPinToken[]
   latestNotes BarrelNote[]
 
-  // One PIN per barrel, shared by every owner assigned to it. Only a bcrypt
-  // verifier is stored. It proves access to the barrel, NOT who the person is.
+  // One PIN per barrel, shared by every owner assigned to it. Verified only
+  // against the bcrypt hash. It proves access to the barrel, NOT who the person is.
   pinHash           String?
+  // The same PIN encrypted (AES-256-GCM, see src/lib/owners/crypto.ts) so
+  // Dirección can look it up to check the customer view. Never used to verify.
+  // Null for PINs set before this existed (reset the PIN to make it visible).
+  pinEncrypted      String?
   pinSetAt          DateTime?
   failedPinAttempts Int       @default(0)
   lockedUntil       DateTime?

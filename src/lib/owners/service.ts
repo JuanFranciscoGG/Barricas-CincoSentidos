@@ -1,6 +1,6 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
-import { comparePin, DUMMY_PIN_HASH, generateToken, hashPin, hashToken, isValidPin } from "./crypto";
+import { comparePin, decryptPin, DUMMY_PIN_HASH, encryptPin, generateToken, hashPin, hashToken, isValidPin } from "./crypto";
 
 /**
  * Framework-free core of the barrel PIN / owner / gifting system.
@@ -226,7 +226,7 @@ export async function issueBarrelToken(barrelId: string, purpose: "activation" |
           // Old PIN stops working NOW, for every owner, and every session is cut.
           prisma.barrel.update({
             where: { id: barrelId },
-            data: { pinHash: null, pinSetAt: null, failedPinAttempts: 0, lockedUntil: null, sessionVersion: { increment: 1 } },
+            data: { pinHash: null, pinEncrypted: null, pinSetAt: null, failedPinAttempts: 0, lockedUntil: null, sessionVersion: { increment: 1 } },
           }),
         ]
       : []),
@@ -257,6 +257,7 @@ export async function redeemToken(raw: string, pin: string, pinConfirm: string, 
   if (!token) throw new OwnerError("invalid", "El enlace no es válido o venció. Pedí uno nuevo a la bodega.");
 
   const pinHash = await hashPin(pin);
+  const pinEncrypted = encryptPin(pin);
   await prisma.$transaction(async (tx) => {
     const claimed = await tx.barrelPinToken.updateMany({
       where: { id: token.id, usedAt: null, revokedAt: null, expiresAt: { gt: now } },
@@ -265,11 +266,25 @@ export async function redeemToken(raw: string, pin: string, pinConfirm: string, 
     if (claimed.count !== 1) throw new OwnerError("invalid", "El enlace no es válido o venció. Pedí uno nuevo a la bodega.");
     await tx.barrel.update({
       where: { id: token.barrelId },
-      data: { pinHash, pinSetAt: now, failedPinAttempts: 0, lockedUntil: null, sessionVersion: { increment: 1 } },
+      data: { pinHash, pinEncrypted, pinSetAt: now, failedPinAttempts: 0, lockedUntil: null, sessionVersion: { increment: 1 } },
     });
   });
   await audit({ type: "barrel", id: token.barrelId }, token.purpose === "reset" ? "barrel.pin_reset_completed" : "barrel.pin_activated", { type: "Barrel", id: token.barrelId });
   return { barrelId: token.barrelId };
+}
+
+/**
+ * The barrel's current PIN for Dirección (to check the customer view). Every
+ * look-up is audit-logged. `available: false` when the PIN was set before PINs
+ * were stored recoverably — resetting it makes it visible.
+ */
+export async function revealBarrelPin(barrelId: string, actor: Actor) {
+  const barrel = await prisma.barrel.findUnique({ where: { id: barrelId }, select: { pinHash: true, pinEncrypted: true } });
+  if (!barrel) throw new OwnerError("not_found", "Barrica no encontrada.");
+  if (!barrel.pinHash) return { configured: false as const };
+  const pin = decryptPin(barrel.pinEncrypted);
+  await audit(actor, "barrel.pin_viewed", { type: "Barrel", id: barrelId }, { available: Boolean(pin) });
+  return pin ? { configured: true as const, available: true as const, pin } : { configured: true as const, available: false as const };
 }
 
 // ---------------------------------------------------------------------------

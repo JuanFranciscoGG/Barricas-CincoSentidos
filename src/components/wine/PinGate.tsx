@@ -90,7 +90,7 @@ export function PinGate({ token, cover, configured }: { token: string; cover: st
                 {busy ? "VERIFICANDO…" : "DESBLOQUEAR"} <span style={{ fontSize: 14 }}>→</span>
               </button>
               <p className="cs-sans" style={{ marginTop: 20, fontSize: 12, color: "rgba(239,232,218,.6)" }}>
-                ¿Olvidaste tu PIN? Pedile a la bodega que lo restablezca.
+                ¿Olvidaste tu PIN? Consultalo con la bodega.
               </p>
             </form>
           ) : (

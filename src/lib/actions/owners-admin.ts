@@ -11,6 +11,7 @@ import {
   issueBarrelToken,
   OwnerError,
   revokeAssignment,
+  revealBarrelPin,
   revokeBarrelSessions,
   setAccessRevoked,
   setAllocation,
@@ -22,9 +23,9 @@ import {
 
 /**
  * Winery-side ownership management. Every action requires the Dirección role
- * (requireAdminSession) and is audit-logged. Nothing here can read a PIN —
- * only a bcrypt verifier exists — and PIN setup links are returned once, to
- * the admin's screen, and never stored in plaintext.
+ * (requireAdminSession) and is audit-logged. Dirección can look up a barrel's
+ * PIN (stored encrypted, each look-up audited); PIN setup links are returned
+ * once, to the admin's screen, and never stored in plaintext.
  */
 
 async function actor(): Promise<Actor> {
@@ -151,6 +152,18 @@ export async function issuePinActivationAction(barrelId: string, _prev: AdminSta
 export async function issuePinResetAction(barrelId: string, _prev: AdminState, _fd: FormData): Promise<AdminState> {
   void _fd;
   return issue(barrelId, "reset");
+}
+
+/** Dirección only: the barrel's current PIN, to check the customer view. Audit-logged. */
+export async function revealBarrelPinAction(barrelId: string): Promise<{ ok: true; pin: string } | { ok: false; message: string }> {
+  try {
+    const r = await revealBarrelPin(String(barrelId), await actor());
+    if (!r.configured) return { ok: false, message: "Todavía sin PIN" };
+    if (!r.available) return { ok: false, message: "PIN anterior a esta función: restablecelo para poder verlo" };
+    return { ok: true, pin: r.pin };
+  } catch (e) {
+    return { ok: false, message: message(e) };
+  }
 }
 
 export async function setBarrelAccessAction(barrelId: string, revoked: boolean, _prev: AdminState, _fd: FormData): Promise<AdminState> {

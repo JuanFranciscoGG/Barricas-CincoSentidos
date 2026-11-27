@@ -7,6 +7,8 @@ import { publicWineUrl } from "@/lib/url";
 import { Field, Input, Select } from "@/components/ui/Field";
 import { Button } from "@/components/ui/Button";
 import { createProject } from "@/lib/actions/projects";
+import { getSession } from "@/lib/session";
+import { PinReveal } from "@/components/owners/PinReveal";
 import { PROJECT_STATUS_LABELS, type ProjectStatus } from "@/lib/enums";
 
 /**
@@ -16,6 +18,7 @@ import { PROJECT_STATUS_LABELS, type ProjectStatus } from "@/lib/enums";
  * for what opens on the other end — the PIN screen.
  */
 export default async function BarrelsPage() {
+  const isAdmin = (await getSession()).role === "owner_admin";
   const [projects, customers, regions] = await Promise.all([
     prisma.wineProject.findMany({
       // One row per barrel's CURRENT wine (plus projects without a barrel). Previous
@@ -93,6 +96,7 @@ export default async function BarrelsPage() {
                 <th className="px-5 py-3 font-medium">Cliente</th>
                 <th className="px-5 py-3 font-medium">Barrica</th>
                 <th className="px-5 py-3 font-medium">URL</th>
+                {isAdmin && <th className="px-5 py-3 font-medium">PIN</th>}
                 <th className="px-5 py-3 font-medium text-right">Editar</th>
               </tr>
             </thead>
@@ -125,6 +129,19 @@ export default async function BarrelsPage() {
                         <CopyButton text={url} label="Copiar URL" copiedLabel="URL copiada" iconOnly />
                       </div>
                     </td>
+                    {isAdmin && (
+                      <td className="px-5 py-4 whitespace-nowrap">
+                        {barrel?.pinHash ? (
+                          <PinReveal barrelId={barrel.id} />
+                        ) : barrel ? (
+                          <Link href={`/dashboard/barrels/${barrel.id}/pin`} className="text-xs text-sev-med underline underline-offset-2">
+                            Sin PIN · configurar
+                          </Link>
+                        ) : (
+                          <span className="text-xs text-ink-faint">—</span>
+                        )}
+                      </td>
+                    )}
                     <td className="px-5 py-4 text-right">
                       {barrel ? (
                         <Link href={`/dashboard/barrels/${barrel.id}`}>
@@ -139,7 +156,7 @@ export default async function BarrelsPage() {
               })}
               {projects.length === 0 && (
                 <tr>
-                  <td colSpan={4} className="px-5 py-6 text-sm text-ink-faint">
+                  <td colSpan={isAdmin ? 5 : 4} className="px-5 py-6 text-sm text-ink-faint">
                     Todavía no hay barricas cargadas.
                   </td>
                 </tr>

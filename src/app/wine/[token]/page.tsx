@@ -155,6 +155,12 @@ export default async function PublicWinePage({ params }: { params: Promise<{ tok
       completed: op.completed,
     });
   }
+  // Every wine starts with the barrel being filled: show it on the aging start
+  // date even when no customer-visible "Llenado" operation was logged.
+  const isFilling = (name: string) => name.trim().toLowerCase() === "llenado";
+  if (project.startDate && !operations.some((op) => isFilling(op.operationType.name))) {
+    evolutionEntries.push({ id: "filling", date: project.startDate, title: "Llenado", note: null, completed: true });
+  }
   for (const m of standaloneMoments) {
     evolutionEntries.push({ id: m.id, date: m.date, title: m.title, note: m.note ?? null, completed: true });
   }
