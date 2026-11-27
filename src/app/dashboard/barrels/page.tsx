@@ -21,6 +21,9 @@ export default async function BarrelsPage() {
   const isAdmin = session.role === "owner_admin";
   const [projects, customers, regions] = await Promise.all([
     prisma.wineProject.findMany({
+      // One row per barrel's CURRENT wine (plus projects without a barrel). Previous
+      // wines are reached from their barrel's page, under "Vinos de esta barrica".
+      where: { OR: [{ barrels: { some: {} } }, { barrelId: null }] },
       include: { customer: true, barrels: { orderBy: { createdAt: "asc" } } },
       orderBy: { createdAt: "desc" },
     }),
@@ -99,7 +102,8 @@ export default async function BarrelsPage() {
             <tbody className="divide-y divide-line">
               {projects.map((p) => {
                 const barrel = p.barrels[0];
-                const url = publicWineUrl(p.publicToken);
+                // The NFC/QR link belongs to the barrel (same link for every wine made in it).
+                const url = publicWineUrl(barrel?.publicToken ?? p.publicToken);
                 return (
                   <tr key={p.id} className="align-top">
                     <td className="px-5 py-4">

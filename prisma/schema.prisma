@@ -79,14 +79,32 @@ model WineProject {
   notes     String?
   createdAt DateTime @default(now())
 
-  // Stable public identifier for the NFC/QR "digital home" link — never the
-  // internal cuid, so it can be safely printed on a physical duela.
+  // Wine production lifecycle. A WineProject is ONE wine produced in a barrel
+  // (a "producción"); the barrel itself is permanent and may hold many wines
+  // over the years. startDate is when aging began; agingEndDate is when the
+  // wine left the barrel (set explicitly by staff — never inferred from the
+  // estimate). Bottling is a separate, later event (BottlingRecord).
+  agingEndDate DateTime?
+  // Optional customer-facing closing words for this wine, shown in its entry
+  // under "Mis vinos de la barrica". Unlike `notes`, this IS shown to clients.
+  closingNote  String?
+
+  // The barrel this wine was produced in. Kept forever, so a barrel's earlier
+  // wines stay linked to it after a new production starts (see
+  // src/lib/productions.ts). Null only for a project created without a barrel.
+  barrelId String?
+  barrel   Barrel? @relation("BarrelProductions", fields: [barrelId], references: [id])
+
+  // Legacy per-wine public token. The NFC/QR link now lives on the permanent
+  // Barrel (Barrel.publicToken, backfilled from here by the migration); this
+  // column is kept so previously issued links keep resolving.
   publicToken String @unique @default(cuid())
 
   createdById String?
   createdBy   User?    @relation("ProjectCreatedBy", fields: [createdById], references: [id])
 
-  barrels    Barrel[]
+  // Barrels whose CURRENT wine is this project (Barrel.projectId).
+  barrels    Barrel[] @relation("BarrelCurrentProduction")
   stages     ProjectStage[]
   operations Operation[]
   media      MediaItem[]
@@ -96,12 +114,25 @@ model WineProject {
   story            CustomerStory?
   gifts            Gift[]
   storyRevisions   StoryRevision[]
+
+  @@index([barrelId])
 }
 
 model Barrel {
   id        String @id @default(cuid())
+  // The wine CURRENTLY associated with this barrel (its active production, or
+  // the most recent one while the barrel waits for the next wine). Exactly one
+  // per barrel by construction; moved only by startNewProduction().
   projectId String
-  project   WineProject @relation(fields: [projectId], references: [id])
+  project   WineProject @relation("BarrelCurrentProduction", fields: [projectId], references: [id])
+
+  // Every wine ever produced in this barrel, current one included.
+  productions WineProject[] @relation("BarrelProductions")
+
+  // Stable public identifier for the NFC/QR "digital home" link. It belongs to
+  // the barrel, so the same card keeps working across every wine produced in
+  // it. Never the internal cuid, so it can be printed on a physical duela.
+  publicToken String @unique @default(cuid())
 
   number       String  @unique // physical barrel id, e.g. "CS-024"
   type         String? // e.g. "Barrica bordelesa 225L"

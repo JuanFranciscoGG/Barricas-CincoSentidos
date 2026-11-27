@@ -17,7 +17,7 @@ export default async function CustomerDetailPage({
   const { id } = await params;
   const customer = await prisma.customer.findUnique({
     where: { id },
-    include: { projects: { orderBy: { createdAt: "desc" }, include: { barrels: { orderBy: { createdAt: "asc" }, take: 1 } } } },
+    include: { projects: { orderBy: { createdAt: "desc" }, include: { barrel: { select: { id: true, projectId: true } }, barrels: { orderBy: { createdAt: "asc" }, take: 1 } } } },
   });
 
   if (!customer) notFound();
@@ -54,7 +54,13 @@ export default async function CustomerDetailPage({
             {customer.projects.map((p) => (
               <li key={p.id}>
                 <Link
-                  href={p.barrels[0] ? `/dashboard/barrels/${p.barrels[0].id}` : "/dashboard/barrels"}
+                  href={
+                    p.barrels[0]
+                      ? `/dashboard/barrels/${p.barrels[0].id}`
+                      : p.barrel
+                        ? `/dashboard/barrels/${p.barrel.id}?produccion=${p.id}` // a previous wine of that barrel
+                        : "/dashboard/barrels"
+                  }
                   className="flex items-center justify-between px-5 py-4 hover:bg-surface-2"
                 >
                   <div>
@@ -63,7 +69,7 @@ export default async function CustomerDetailPage({
                       {p.variety} {p.vintage ?? ""}
                     </span>
                   </div>
-                  <Badge tone="brass">{PROJECT_STATUS_LABELS[p.status as ProjectStatus]}</Badge>
+                  <Badge tone="brass">{!p.barrels[0] && p.barrel ? "Vino anterior" : PROJECT_STATUS_LABELS[p.status as ProjectStatus]}</Badge>
                 </Link>
               </li>
             ))}

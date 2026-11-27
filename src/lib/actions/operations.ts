@@ -38,6 +38,12 @@ export async function logOperation(formData: FormData) {
 
   const operationType = await prisma.operationType.findUnique({ where: { id: operationTypeId } });
   if (!operationType || !operationType.active) throw new Error("Tipo de operación inválido.");
+  // An operation must stay with its own wine: the barrel has to be that wine's barrel
+  // (its current barrel, or the barrel a previous wine was produced in).
+  if (barrelId) {
+    const ok = await prisma.barrel.count({ where: { id: barrelId, OR: [{ projectId }, { productions: { some: { id: projectId } } }] } });
+    if (!ok) throw new Error("La barrica no corresponde a este vino.");
+  }
 
   const date = parseLocalDate(dateStr);
   const completed = date <= todayLocalMidnight();
@@ -94,16 +100,19 @@ export async function logOperation(formData: FormData) {
   revalidatePath("/dashboard");
   const landing = barrelId ?? (await primaryBarrelId(projectId));
   if (!landing) redirect("/dashboard/barrels");
+  // Logged on a previous wine of the barrel: stay on that wine (?produccion=).
+  const isCurrent = (await prisma.barrel.count({ where: { id: landing, projectId } })) > 0;
+  const q = (extra: string) => `?${isCurrent ? "" : `produccion=${encodeURIComponent(projectId)}&`}${extra}`.replace(/[?&]$/, "");
 
   // Bottling is a milestone, not just another log line — send staff straight
   // into the quick bottling-record form instead of the generic project page.
   if (operationType.systemKey === "bottling") {
-    redirect(barrelPath(landing, "/bottling/new"));
+    redirect(`${barrelPath(landing, "/bottling/new")}${q("")}`);
   }
   if (wantsAnother) {
-    redirect(`${barrelPath(landing, "/log")}?saved=1`);
+    redirect(`${barrelPath(landing, "/log")}${q("saved=1")}`);
   }
-  redirect(`${barrelPath(landing)}?logged=1`);
+  redirect(`${barrelPath(landing)}${q("logged=1")}`);
 }
 
 function parseTypeFields(formData: FormData) {

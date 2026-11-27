@@ -46,11 +46,13 @@ const projectSchema = z.object({
   volumeLiters: optionalNumber("Volumen", 0, 1_000_000),
   alcohol: optionalNumber("Alcohol", 0, 25),
   startDate: optionalDate("Fecha de llenado"),
+  agingEndDate: optionalDate("Fin de crianza"),
   estimatedAgingMonths: optionalNumber("Crianza estimada", 1, 120, true),
   status: z.enum(PROJECT_STATUSES, { error: "Estado inválido." }),
   originKnowledgeKey: optionalText(120, "Origen (conocimiento)"),
   varietyKnowledgeKey: optionalText(120, "Variedad (conocimiento)"),
   notes: optionalText(2000, "Notas"),
+  closingNote: optionalText(1000, "Nota final para el cliente"),
 });
 
 const stageSchema = z.object({
@@ -87,6 +89,13 @@ export async function updateProject(projectId: string, raw: RawForm) {
   const parsed = projectSchema.safeParse(raw);
   fail(parsed);
   const d = parsed.data;
+  if (d.agingEndDate && !d.startDate) throw new EditError("Para cerrar la crianza falta su fecha de inicio.", { startDate: "Falta la fecha de llenado." });
+  if (d.agingEndDate && d.startDate && d.agingEndDate < d.startDate) throw new EditError("El fin de crianza no puede ser anterior al llenado.", { agingEndDate: "Anterior al llenado." });
+  if (raw.agingEndDate !== undefined && !d.agingEndDate && existing.agingEndDate && existing.barrelId) {
+    // A previous wine already left its barrel: its aging end can be corrected, not erased.
+    const isCurrent = await prisma.barrel.count({ where: { id: existing.barrelId, projectId: projectId } });
+    if (!isCurrent) throw new EditError("Un vino anterior necesita su fecha de fin de crianza.", { agingEndDate: "Obligatoria en vinos anteriores." });
+  }
   // The region only comes from Conocimiento; the text line is derived from it.
   // Clearing the region on a legacy project that only had free text keeps that text.
   let originKnowledgeKey: string | null = null;
@@ -108,6 +117,9 @@ export async function updateProject(projectId: string, raw: RawForm) {
       volumeLiters: d.volumeLiters,
       alcohol: d.alcohol,
       startDate: d.startDate,
+      // Aging end and closing note are optional, so a form that does not carry them leaves them as they are.
+      ...(raw.agingEndDate !== undefined ? { agingEndDate: d.agingEndDate } : {}),
+      ...(raw.closingNote !== undefined ? { closingNote: d.closingNote } : {}),
       estimatedAgingMonths: d.estimatedAgingMonths,
       status: d.status,
       originKnowledgeKey,

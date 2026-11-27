@@ -10,7 +10,8 @@ import { createStage } from "@/lib/actions/operations";
 import { updateStory } from "@/lib/actions/story";
 import { DuelaCard } from "@/components/DuelaCard";
 import { publicWineUrl } from "@/lib/url";
-import { barrelPath } from "@/lib/admin-routes";
+import { barrelPath, productionPath } from "@/lib/admin-routes";
+import { listBarrelProductions, resolveAdminProduction, wineLabel } from "@/lib/productions";
 import { getSession } from "@/lib/session";
 import { getInventory } from "@/lib/owners/service";
 import { barrelPinBadge } from "@/app/dashboard/owners/status";
@@ -25,15 +26,19 @@ export default async function BarrelDetailPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ logged?: string }>;
+  searchParams: Promise<{ logged?: string; nueva?: string; produccion?: string }>;
 }) {
   const { id: barrelId } = await params;
-  const { logged } = await searchParams;
+  const { logged, nueva, produccion } = await searchParams;
   const base = barrelPath(barrelId);
 
-  const barrelRow = await prisma.barrel.findUnique({ where: { id: barrelId }, select: { projectId: true } });
-  if (!barrelRow) notFound();
-  const id = barrelRow.projectId;
+  // The barrel's current wine, or one of its previous wines (?produccion=). An id
+  // that is not a wine of this barrel 404s.
+  const selected = await resolveAdminProduction(barrelId, produccion);
+  if (!selected) notFound();
+  const id = selected.projectId;
+  const isCurrent = selected.isCurrent;
+  const pid = isCurrent ? null : id;
   const isAdmin = (await getSession()).role === "owner_admin";
 
   const project = await prisma.wineProject.findUnique({
@@ -52,23 +57,37 @@ export default async function BarrelDetailPage({
 
   if (!project) notFound();
 
-  const barrel = project.barrels.find((b) => b.id === barrelId)!;
-  const adminInfo = isAdmin
+  const barrel = await prisma.barrel.findUniqueOrThrow({ where: { id: barrelId } });
+  const productions = await listBarrelProductions(barrelId);
+  const adminInfo = isAdmin && isCurrent
     ? await Promise.all([
         getInventory(barrelId),
         prisma.barrelOwnership.count({ where: { barrelId, endedAt: null, owner: { status: "active" } } }),
       ])
     : null;
 
+  // Stops on the recorded aging end date (finished or previous wine).
   const daysAging = project.startDate
-    ? Math.floor((new Date().getTime() - project.startDate.getTime()) / 86_400_000)
+    ? Math.floor(((project.agingEndDate ?? new Date()).getTime() - project.startDate.getTime()) / 86_400_000)
     : null;
+  const fmt = (d: Date) => d.toLocaleDateString("es-AR", { day: "numeric", month: "short", year: "numeric" });
 
   return (
     <div className="flex flex-col gap-8">
       {logged && (
         <div className="rounded-md bg-sev-low-bg text-sev-low px-4 py-2.5 text-sm">
           Operación registrada.
+        </div>
+      )}
+      {nueva && (
+        <div className="rounded-md bg-sev-low-bg text-sev-low px-4 py-2.5 text-sm">
+          Nueva producción iniciada. El vino anterior quedó en el historial de la barrica con toda su información.
+        </div>
+      )}
+      {!isCurrent && (
+        <div className="rounded-md bg-sev-med-bg text-sev-med px-4 py-2.5 text-sm flex flex-wrap items-center justify-between gap-2">
+          <span>Estás viendo un vino anterior de esta barrica. Podés completar o corregir su información; el cliente lo ve en «Mis vinos de la barrica».</span>
+          <Link href={base} className="font-medium underline underline-offset-2">Ir al vino actual</Link>
         </div>
       )}
 
@@ -88,17 +107,23 @@ export default async function BarrelDetailPage({
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Badge tone="brass">{PROJECT_STATUS_LABELS[project.status as ProjectStatus]}</Badge>
-          <Link href={`${base}/edit`}>
+          {project.agingEndDate && project.status === "aging" ? (
+            <Badge tone="brass">Crianza finalizada</Badge>
+          ) : (
+            <Badge tone="brass">{PROJECT_STATUS_LABELS[project.status as ProjectStatus]}</Badge>
+          )}
+          <Link href={productionPath(barrelId, "/edit", pid)}>
             <Button variant="secondary">Editar datos</Button>
           </Link>
-          <Link href={`${base}/notes`}>
-            <Button variant="secondary">Notas de «Lo último»</Button>
-          </Link>
-          <Link href={`${base}/bottling/new`}>
+          {isCurrent && (
+            <Link href={`${base}/notes`}>
+              <Button variant="secondary">Notas de «Lo último»</Button>
+            </Link>
+          )}
+          <Link href={productionPath(barrelId, "/bottling/new", pid)}>
             <Button variant="secondary">Registrar embotellado</Button>
           </Link>
-          <Link href={`${base}/log`}>
+          <Link href={productionPath(barrelId, "/log", pid)}>
             <Button>Registrar operación</Button>
           </Link>
         </div>
@@ -119,11 +144,53 @@ export default async function BarrelDetailPage({
         </Card>
       </div>
 
+      <Card>
+        <div className="flex items-start justify-between gap-4 flex-wrap">
+          <div>
+            <CardTitle>Vinos de esta barrica</CardTitle>
+            <p className="text-sm text-ink-soft">
+              Cada vino es una producción independiente. El cliente sigue el vino actual con la misma tarjeta NFC y ve los
+              anteriores en «Mis vinos de la barrica».
+            </p>
+          </div>
+          {isAdmin && isCurrent && (
+            <Link href={`${base}/production/new`}>
+              <Button variant="secondary">Iniciar nueva producción</Button>
+            </Link>
+          )}
+        </div>
+        <ul className="flex flex-col divide-y divide-line mt-3">
+          {productions.map((p) => {
+            const active = p.id === project.id;
+            const bottling = p.bottling[0];
+            return (
+              <li key={p.id} className="flex items-center justify-between gap-4 py-3">
+                <span className="min-w-0">
+                  <Link
+                    href={p.isCurrent ? base : productionPath(barrelId, "", p.id)}
+                    className={`font-medium hover:text-brass-strong ${active ? "text-brass-strong" : ""}`}
+                    aria-current={active ? "page" : undefined}
+                  >
+                    {wineLabel(p)} · {p.name}
+                  </Link>
+                  <span className="block text-xs text-ink-faint mt-0.5">
+                    {p.startDate ? `Crianza desde ${fmt(p.startDate)}` : "Sin fecha de inicio"}
+                    {p.agingEndDate ? ` hasta ${fmt(p.agingEndDate)}` : ""}
+                    {bottling ? ` · Embotellado ${fmt(bottling.bottlingDate)}${bottling.bottleCount ? ` · ${bottling.bottleCount} botellas` : ""}` : ""}
+                  </span>
+                </span>
+                <Badge tone={p.isCurrent ? "brass" : undefined}>{p.isCurrent ? "Actual" : "Anterior"}</Badge>
+              </li>
+            );
+          })}
+        </ul>
+      </Card>
+
       <div className="grid md:grid-cols-2 gap-5">
         <Card>
           <CardTitle>Barricas</CardTitle>
           <ul className="flex flex-col gap-3 mt-2">
-            {project.barrels.map((b) => (
+            {(isCurrent ? project.barrels : [barrel]).map((b) => (
               <li key={b.id} className="flex items-center justify-between">
                 <span>
                   <Link href={barrelPath(b.id)} className="font-mono text-sm font-semibold text-brass-strong hover:underline">{b.number}</Link>
@@ -132,13 +199,14 @@ export default async function BarrelDetailPage({
                 <Badge>{BARREL_STATUS_LABELS[b.status as BarrelStatus]}</Badge>
               </li>
             ))}
-            {project.barrels.length === 0 && (
+            {isCurrent && project.barrels.length === 0 && (
               <p className="text-sm text-ink-faint">Sin barricas asociadas todavía.</p>
             )}
           </ul>
         </Card>
 
-        <DuelaCard url={publicWineUrl(project.publicToken)} />
+        {/* The NFC/QR link belongs to the barrel: it never changes between wines. */}
+        <DuelaCard url={publicWineUrl(barrel.publicToken)} />
 
         {adminInfo && (
           <Card>

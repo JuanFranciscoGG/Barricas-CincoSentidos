@@ -7,7 +7,8 @@ import { Card, CardTitle } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { OperationForm, ProjectForm, StageForm } from "@/components/project/ProjectEditForms";
 import { updateOperationAction, updateProjectAction, updateStageAction } from "@/lib/actions/project-edit";
-import { barrelPath } from "@/lib/admin-routes";
+import { barrelPath, productionPath } from "@/lib/admin-routes";
+import { resolveAdminProduction } from "@/lib/productions";
 import { toDateInputValue } from "@/lib/dates";
 
 /**
@@ -15,13 +16,21 @@ import { toDateInputValue } from "@/lib/dates";
  * saves independently (nothing changes until you press Save on that block),
  * and "Volver" leaves without touching anything.
  */
-export default async function EditProjectPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function EditProjectPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ produccion?: string }>;
+}) {
   await requireStaffSession();
   const { id: barrelId } = await params;
-  const barrelRow = await prisma.barrel.findUnique({ where: { id: barrelId }, select: { projectId: true } });
-  if (!barrelRow) notFound();
-  const id = barrelRow.projectId;
-  const base = barrelPath(barrelId);
+  const { produccion } = await searchParams;
+  // Current wine, or a previous wine of THIS barrel (?produccion=); anything else 404s.
+  const selected = await resolveAdminProduction(barrelId, produccion);
+  if (!selected) notFound();
+  const id = selected.projectId;
+  const base = selected.isCurrent ? barrelPath(barrelId) : productionPath(barrelId, "", id);
 
   const project = await prisma.wineProject.findUnique({
     where: { id },
@@ -45,7 +54,7 @@ export default async function EditProjectPage({ params }: { params: Promise<{ id
         <Link href={base} className="text-sm text-ink-faint hover:text-brass-strong">
           ← {project.name}
         </Link>
-        <h1 className="text-2xl font-medium mt-1">Editar proyecto</h1>
+        <h1 className="text-2xl font-medium mt-1">{selected.isCurrent ? "Editar proyecto" : "Editar vino anterior"}</h1>
         <p className="text-sm text-ink-soft mt-1">
           {project.customer.name}. Los cambios actualizan el proyecto existente y se reflejan en la página pública de la barrica. Las barricas, los dueños, el inventario y las fotos no se modifican desde acá.
         </p>
@@ -67,11 +76,13 @@ export default async function EditProjectPage({ params }: { params: Promise<{ id
               volumeLiters: project.volumeLiters?.toString() ?? "",
               alcohol: project.alcohol?.toString() ?? "",
               startDate: toDateInputValue(project.startDate),
+              agingEndDate: toDateInputValue(project.agingEndDate),
               estimatedAgingMonths: project.estimatedAgingMonths?.toString() ?? "",
               status: project.status,
               originKnowledgeKey: project.originKnowledgeKey ?? "",
               varietyKnowledgeKey: project.varietyKnowledgeKey ?? "",
               notes: project.notes ?? "",
+              closingNote: project.closingNote ?? "",
             }}
           />
         </div>

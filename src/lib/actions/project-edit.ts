@@ -1,9 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { prisma } from "@/lib/prisma";
 import { requireStaffSession } from "@/lib/auth-guard";
 import { EditError, updateOperation, updateProject, updateStage } from "@/lib/project-edit";
+import { publicTokenForProject } from "@/lib/productions";
 
 /**
  * Editing existing projects. Same authorization as the rest of project
@@ -24,9 +24,9 @@ function fail(e: unknown): EditState {
 }
 
 async function refresh(projectId: string) {
-  const project = await prisma.wineProject.findUnique({ where: { id: projectId }, select: { publicToken: true } });
+  const token = await publicTokenForProject(projectId);
   revalidatePath("/dashboard/barrels", "layout");
-  if (project) revalidatePath(`/wine/${project.publicToken}`);
+  if (token) revalidatePath(`/wine/${token}`);
 }
 
 function plain(fd: FormData) {

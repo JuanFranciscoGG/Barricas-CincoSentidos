@@ -665,7 +665,7 @@ async function main() {
 
   // ---------------------------------------------------------------------
   // Customer + wine project — no login for the customer: their access is the
-  // project's publicToken (the /wine/[token] URL), not an account.
+  // barrel's publicToken (the /wine/[token] URL), not an account.
   // ---------------------------------------------------------------------
   const customer = await prisma.customer.upsert({
     where: { email: "cliente.demo@example.com" },
@@ -738,6 +738,8 @@ async function main() {
     update: {},
     create: {
       projectId: project.id,
+      // The demo link (/wine/demo-cs024) belongs to the barrel, like every NFC/QR link.
+      publicToken: "demo-cs024",
       number: "CS-024",
       type: "Barrica bordelesa 225L",
       brand: "Tonelería Nadalié",
@@ -750,6 +752,8 @@ async function main() {
       toastLevelKnowledgeKey: mediumToast.key,
     },
   });
+  // Link the demo wine to its barrel (its production history), once.
+  await prisma.wineProject.updateMany({ where: { id: project.id, barrelId: null }, data: { barrelId: barrel.id } });
 
   // ---------------------------------------------------------------------
   // Operation history — a mix of completed operations and one future task,
@@ -886,7 +890,7 @@ async function main() {
 
   console.log("Seed complete.");
   console.log(`Staff login: admin.demo@example.com / ${DEMO_PASSWORD}`);
-  console.log(`Public barrel URL: /wine/${project.publicToken}`);
+  console.log(`Public barrel URL: /wine/${barrel.publicToken}`);
 }
 
 main()

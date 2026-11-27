@@ -24,28 +24,33 @@ export async function createProject(formData: FormData) {
   const region = regionKey ? await findRegion(regionKey) : null;
   if (regionKey && !region) throw new Error("Elegí una región guardada en Conocimiento.");
 
-  const project = await prisma.wineProject.create({
-    data: {
-      customerId,
-      name,
-      variety,
-      vintage: vintageRaw ? Number(vintageRaw) : null,
-      origin: region ? regionLabel(region) : null,
-      originKnowledgeKey: region?.key ?? null,
-      status: "planning",
-      startDate: new Date(),
-      createdById: session.userId,
-      barrels: {
-        create: { number: barrelNumber, status: "filled" },
+  const project = await prisma.$transaction(async (tx) => {
+    const created = await tx.wineProject.create({
+      data: {
+        customerId,
+        name,
+        variety,
+        vintage: vintageRaw ? Number(vintageRaw) : null,
+        origin: region ? regionLabel(region) : null,
+        originKnowledgeKey: region?.key ?? null,
+        status: "planning",
+        startDate: new Date(),
+        createdById: session.userId,
+        barrels: {
+          create: { number: barrelNumber, status: "filled" },
+        },
+        stages: {
+          create: [
+            { name: "Llenado", sortOrder: 0, startedAt: new Date() },
+            { name: "Crianza", sortOrder: 1 },
+            { name: "Embotellado", sortOrder: 2 },
+          ],
+        },
       },
-      stages: {
-        create: [
-          { name: "Llenado", sortOrder: 0, startedAt: new Date() },
-          { name: "Crianza", sortOrder: 1 },
-          { name: "Embotellado", sortOrder: 2 },
-        ],
-      },
-    },
+      include: { barrels: { select: { id: true } } },
+    });
+    // The first wine of a new barrel: link it to the barrel so it stays in the barrel's history.
+    return tx.wineProject.update({ where: { id: created.id }, data: { barrelId: created.barrels[0].id } });
   });
 
   revalidatePath("/dashboard/barrels", "layout");

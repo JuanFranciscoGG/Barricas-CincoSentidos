@@ -7,6 +7,7 @@ import { barrelPath, primaryBarrelId } from "@/lib/admin-routes";
 import { requireStaffSession } from "@/lib/auth-guard";
 import { parseLocalDate } from "@/lib/dates";
 import { saveUploadedFile } from "@/lib/upload";
+import { publicTokenForProject } from "@/lib/productions";
 
 export async function createBottlingRecord(formData: FormData) {
   await requireStaffSession();
@@ -42,13 +43,16 @@ export async function createBottlingRecord(formData: FormData) {
     },
   });
 
-  const project = await prisma.wineProject.update({
+  await prisma.wineProject.update({
     where: { id: projectId },
     data: { status: "bottled" },
   });
 
   revalidatePath("/dashboard/barrels", "layout");
-  revalidatePath(`/wine/${project.publicToken}`);
+  const token = await publicTokenForProject(projectId);
+  if (token) revalidatePath(`/wine/${token}`);
   const barrelId = await primaryBarrelId(projectId);
-  redirect(barrelId ? `${barrelPath(barrelId)}?logged=1` : "/dashboard/barrels");
+  // Bottling a previous wine (recorded after a new one started) returns to that wine's view.
+  const isCurrent = barrelId ? (await prisma.barrel.count({ where: { id: barrelId, projectId } })) > 0 : true;
+  redirect(barrelId ? `${barrelPath(barrelId)}?${isCurrent ? "" : `produccion=${encodeURIComponent(projectId)}&`}logged=1` : "/dashboard/barrels");
 }

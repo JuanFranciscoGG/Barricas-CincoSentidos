@@ -20,8 +20,11 @@ export async function barrelIdsAllowedForUpload(name: string): Promise<string[]>
     select: { projectId: true },
   });
   if (media.length === 0) return [];
+  // The barrel currently holding that wine, or the barrel it was produced in
+  // (a previous wine's photos stay visible to that barrel only).
+  const projectIds = media.map((m) => m.projectId);
   const barrels = await prisma.barrel.findMany({
-    where: { projectId: { in: media.map((m) => m.projectId) } },
+    where: { OR: [{ projectId: { in: projectIds } }, { productions: { some: { id: { in: projectIds } } } }] },
     select: { id: true },
   });
   return barrels.map((b) => b.id);

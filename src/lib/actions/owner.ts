@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
+import { resolveBarrelByToken } from "@/lib/productions";
 import { endBarrelSession, getBarrelAccess, startBarrelSession } from "@/lib/owner-session";
 import { createGift, getInventory, inspectToken, OwnerError, redeemToken, saveStory, verifyBarrelPin } from "@/lib/owners/service";
 
@@ -28,14 +29,10 @@ export interface OwnerPanel {
 }
 export type OwnerStatus = { authenticated: false; ownerConfigured: boolean } | OwnerPanel;
 
+// The token names the barrel (permanent across wines); `project` is its current wine.
 async function barrelByToken(token: string) {
-  if (typeof token !== "string" || token.length < 8 || token.length > 64) return null;
-  const project = await prisma.wineProject.findUnique({
-    where: { publicToken: token },
-    include: { story: true, barrels: { orderBy: { createdAt: "asc" }, take: 1 } },
-  });
-  const barrel = project?.barrels[0];
-  return project && barrel ? { project, barrel } : null;
+  const barrel = await resolveBarrelByToken(token);
+  return barrel ? { project: barrel.project, barrel } : null;
 }
 
 function fail(e: unknown): { ok: false; error: string; retryAfterSec?: number } {
@@ -104,7 +101,7 @@ export async function saveOwnerStory(token: string, text: string, visible: boole
     const access = found ? await getBarrelAccess(found.barrel.id, "canEditStory", true) : null;
     if (!found || !access) return EXPIRED;
     await saveStory({ barrelId: found.barrel.id, sessionVersion: access.sessionVersion }, { text: String(text ?? ""), visible: Boolean(visible) });
-    revalidatePath(`/wine/${found.project.publicToken}`);
+    revalidatePath(`/wine/${found.barrel.publicToken}`);
     return { ok: true as const };
   } catch (e) {
     return fail(e);
@@ -148,11 +145,11 @@ export async function previewActivation(rawToken: string) {
 export async function completeActivation(rawToken: string, pin: string, pinConfirm: string) {
   try {
     const { barrelId } = await redeemToken(String(rawToken ?? ""), String(pin ?? ""), String(pinConfirm ?? ""));
-    const barrel = await prisma.barrel.findUniqueOrThrow({ where: { id: barrelId }, include: { project: true } });
+    const barrel = await prisma.barrel.findUniqueOrThrow({ where: { id: barrelId } });
     // They just proved possession of the single-use link and chose the PIN, so open a private
     // session for this barrel and send them back to it.
     await startBarrelSession(barrel.id, barrel.sessionVersion);
-    return { ok: true as const, wineToken: barrel.project.publicToken };
+    return { ok: true as const, wineToken: barrel.publicToken };
   } catch (e) {
     return fail(e);
   }

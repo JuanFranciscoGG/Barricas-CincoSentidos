@@ -66,7 +66,7 @@ describe("barrel today data", () => {
 
   it("exposes nothing private (only public page data)", () => {
     const d = buildBarrelToday({ barrel, project, latestMoment: null, latestNote: null });
-    assert.deepEqual(Object.keys(d).sort(), ["barrelNumber", "coverImage", "latest", "startDate", "variety", "vintage", "wineName"]);
+    assert.deepEqual(Object.keys(d).sort(), ["agingEndDate", "barrelNumber", "coverImage", "latest", "startDate", "variety", "vintage", "wineName"]);
   });
 });
 

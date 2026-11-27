@@ -68,11 +68,13 @@ export interface ProjectValues {
   volumeLiters: string;
   alcohol: string;
   startDate: string;
+  agingEndDate: string;
   estimatedAgingMonths: string;
   status: string;
   originKnowledgeKey: string;
   varietyKnowledgeKey: string;
   notes: string;
+  closingNote: string;
 }
 
 export function ProjectForm({
@@ -122,6 +124,10 @@ export function ProjectForm({
           <Input {...f("startDate")} type="date" />
           <FieldError state={state} name="startDate" />
         </Field>
+        <Field label="Fin de crianza" htmlFor="p-agingEndDate" hint="Cuando el vino sale de la barrica. Detiene el contador de crianza; el embotellado se registra aparte.">
+          <Input {...f("agingEndDate")} type="date" />
+          <FieldError state={state} name="agingEndDate" />
+        </Field>
         <Field label="Crianza estimada (meses)" htmlFor="p-estimatedAgingMonths">
           <Input {...f("estimatedAgingMonths")} inputMode="numeric" />
           <FieldError state={state} name="estimatedAgingMonths" />
@@ -161,6 +167,10 @@ export function ProjectForm({
       <Field label="Notas internas" htmlFor="p-notes">
         <Textarea {...f("notes")} rows={3} maxLength={2000} />
         <FieldError state={state} name="notes" />
+      </Field>
+      <Field label="Nota final para el cliente (opcional)" htmlFor="p-closingNote" hint="Visible para el cliente en «Mis vinos de la barrica» cuando este vino pase al historial. No escribas datos internos.">
+        <Textarea {...f("closingNote")} rows={3} maxLength={1000} />
+        <FieldError state={state} name="closingNote" />
       </Field>
       <Feedback state={state} />
       <Actions pending={pending} label="Guardar proyecto" />

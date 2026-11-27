@@ -62,10 +62,11 @@ describe("which item 'Lo último' shows", () => {
 
 describe("notes CRUD", () => {
   it("creates a note for a barrel (timestamp defaults to now) without creating tasks or stages", async () => {
-    const { project, barrel: b } = await barrel();
+    const { barrel: b } = await barrel();
     const before = { ops: await prisma.operation.count(), stages: await prisma.projectStage.count() };
     const { note, publicToken } = await notes.createNote(b.id, { title: "  Hoy oxigenamos tu barrica ", body: "Detalle." });
-    assert.equal(publicToken, project.publicToken);
+    // The public link belongs to the barrel (permanent across wines).
+    assert.equal(publicToken, b.publicToken);
     assert.equal(note.title, "Hoy oxigenamos tu barrica");
     assert.equal(note.body, "Detalle.");
     assert.ok(Math.abs(note.publishedAt.getTime() - Date.now()) < 10_000);

@@ -14,6 +14,8 @@ export interface BarrelTodayData {
   vintage: number | null;
   /** ISO string of the real recorded aging start, or null when none is recorded. */
   startDate: string | null;
+  /** ISO string of the recorded aging end (the wine left the barrel); the day count stops there. */
+  agingEndDate: string | null;
   /** Newest of: latest task/moment (as in "Lo último") or the winery's latest note. */
   latest: { kind: "task" | "note"; title: string; note: string | null; date: string } | null;
   coverImage: string;
@@ -23,7 +25,7 @@ export { agingDays, DAY_MS } from "@/lib/aging";
 
 export function buildBarrelToday(input: {
   barrel: { number: string; photoUrl: string | null };
-  project: { name: string; variety: string; vintage: number | null; startDate: Date | null };
+  project: { name: string; variety: string; vintage: number | null; startDate: Date | null; agingEndDate?: Date | null };
   latestMoment: LatestItem | null;
   latestNote: LatestItem | null;
 }): BarrelTodayData {
@@ -35,6 +37,7 @@ export function buildBarrelToday(input: {
     variety: input.project.variety,
     vintage: input.project.vintage,
     startDate: input.project.startDate ? input.project.startDate.toISOString() : null,
+    agingEndDate: input.project.agingEndDate ? input.project.agingEndDate.toISOString() : null,
     latest: picked && kind ? { kind, title: picked.title, note: picked.note ?? null, date: picked.date.toISOString() } : null,
     coverImage: resolveCover(input.barrel.photoUrl),
   };
