@@ -65,7 +65,6 @@ export interface ProjectValues {
   variety: string;
   vintage: string;
   vineyard: string;
-  origin: string;
   volumeLiters: string;
   alcohol: string;
   startDate: string;
@@ -81,10 +80,13 @@ export function ProjectForm({
   values,
   regions,
   varieties,
+  legacyOrigin,
 }: {
   action: Action;
   values: ProjectValues;
-  regions: { key: string; title: string }[];
+  /** Free-text origin of an older project that has no region picked yet. */
+  legacyOrigin?: string | null;
+  regions: { key: string; title: string; locationLine: string | null }[];
   varieties: { key: string; title: string }[];
 }) {
   const [state, formAction, pending] = useActionState(action, initial);
@@ -112,10 +114,6 @@ export function ProjectForm({
           <Input {...f("vineyard")} maxLength={120} />
           <FieldError state={state} name="vineyard" />
         </Field>
-        <Field label="Origen (texto)" htmlFor="p-origin">
-          <Input {...f("origin")} maxLength={200} />
-          <FieldError state={state} name="origin" />
-        </Field>
         <Field label="Volumen (L)" htmlFor="p-volumeLiters">
           <Input {...f("volumeLiters")} inputMode="decimal" />
           <FieldError state={state} name="volumeLiters" />
@@ -138,15 +136,16 @@ export function ProjectForm({
           </Select>
           <FieldError state={state} name="status" />
         </Field>
-        <Field label="Ficha de origen (conocimiento)" htmlFor="p-originKnowledgeKey" hint="Alimenta el mapa y el texto del origen en la página pública.">
+        <Field label="Región" htmlFor="p-originKnowledgeKey" hint="Solo las regiones guardadas en Conocimiento. Alimenta el mapa de altitud de la página pública.">
           <Select id="p-originKnowledgeKey" name="originKnowledgeKey" defaultValue={values.originKnowledgeKey}>
-            <option value="">Sin ficha</option>
+            <option value="">{legacyOrigin ? `Sin región (texto anterior: ${legacyOrigin})` : "Sin región"}</option>
             {regions.map((r) => (
               <option key={r.key} value={r.key}>
-                {r.title}
+                {r.locationLine ? `${r.title} — ${r.locationLine}` : r.title}
               </option>
             ))}
           </Select>
+          <FieldError state={state} name="originKnowledgeKey" />
         </Field>
         <Field label="Ficha de variedad (conocimiento)" htmlFor="p-varietyKnowledgeKey">
           <Select id="p-varietyKnowledgeKey" name="varietyKnowledgeKey" defaultValue={values.varietyKnowledgeKey}>

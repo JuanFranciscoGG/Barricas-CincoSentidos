@@ -76,12 +76,6 @@ export function AgingGauge({
             </span>
             <span style={{ fontSize: 19, color: "var(--cs-ink-soft)" }}>días en crianza</span>
           </div>
-          {progress !== null && (
-            <div className="flex items-center gap-3" style={{ marginTop: 16 }}>
-              <span className="cs-sans" style={{ fontSize: 11, letterSpacing: "0.18em", color: "var(--cs-wine)" }}>{pct}% DE LA CRIANZA</span>
-              <span className="flex-1 h-px" style={{ background: "rgba(43,39,37,.2)" }} />
-            </div>
-          )}
         </div>
         <div>
           {estimatedMonths ? (

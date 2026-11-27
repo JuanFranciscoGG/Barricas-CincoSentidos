@@ -2,6 +2,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { PROJECT_STATUSES } from "@/lib/enums";
 import { parseLocalDate, todayLocalMidnight } from "@/lib/dates";
+import { findRegion, regionLabel } from "@/lib/regions";
 
 /**
  * Server-side editing of an EXISTING project, its stages and its history
@@ -42,7 +43,6 @@ const projectSchema = z.object({
   variety: z.preprocess(blank, z.string().min(1, "La variedad es obligatoria.").max(80, "Variedad: máximo 80 caracteres.")),
   vintage: optionalNumber("Añada", 1900, 2100, true),
   vineyard: optionalText(120, "Viñedo"),
-  origin: optionalText(200, "Origen"),
   volumeLiters: optionalNumber("Volumen", 0, 1_000_000),
   alcohol: optionalNumber("Alcohol", 0, 25),
   startDate: optionalDate("Fecha de llenado"),
@@ -87,6 +87,16 @@ export async function updateProject(projectId: string, raw: RawForm) {
   const parsed = projectSchema.safeParse(raw);
   fail(parsed);
   const d = parsed.data;
+  // The region only comes from Conocimiento; the text line is derived from it.
+  // Clearing the region on a legacy project that only had free text keeps that text.
+  let originKnowledgeKey: string | null = null;
+  let origin: string | null = existing.originKnowledgeKey ? null : existing.origin;
+  if (d.originKnowledgeKey) {
+    const region = await findRegion(d.originKnowledgeKey, existing.originKnowledgeKey);
+    if (!region) throw new EditError("Elegí una región guardada en Conocimiento.", { originKnowledgeKey: "Región inválida." });
+    originKnowledgeKey = region.key;
+    origin = regionLabel(region);
+  }
   await prisma.wineProject.update({
     where: { id: projectId },
     data: {
@@ -94,13 +104,13 @@ export async function updateProject(projectId: string, raw: RawForm) {
       variety: d.variety,
       vintage: d.vintage,
       vineyard: d.vineyard,
-      origin: d.origin,
+      origin,
       volumeLiters: d.volumeLiters,
       alcohol: d.alcohol,
       startDate: d.startDate,
       estimatedAgingMonths: d.estimatedAgingMonths,
       status: d.status,
-      originKnowledgeKey: d.originKnowledgeKey,
+      originKnowledgeKey,
       varietyKnowledgeKey: d.varietyKnowledgeKey,
       notes: d.notes,
     },

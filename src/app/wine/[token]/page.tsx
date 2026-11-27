@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { resolveCard, resolveOriginAndVarietyCards, resolveOriginPlace, composeWineLayers, agingBandKeyFor } from "@/lib/knowledge";
+import { agingMonths } from "@/lib/aging";
 import { getMomentsFeed } from "@/lib/moments";
 import { getLatestNote, pickLatest } from "@/lib/barrel-notes";
 import { WineHero } from "@/components/wine/WineHero";
@@ -50,7 +51,8 @@ export default async function PublicWinePage({ params }: { params: Promise<{ tok
   const daysAging = project.startDate
     ? Math.floor((new Date().getTime() - project.startDate.getTime()) / 86_400_000)
     : null;
-  const monthsAging = daysAging !== null ? Math.floor(daysAging / 30) : 0;
+  // Calendar months, so each stage starts on its monthly anniversary.
+  const monthsAging = agingMonths(project.startDate);
   const estimatedDays = project.estimatedAgingMonths ? project.estimatedAgingMonths * 30 : null;
   const progress = estimatedDays && daysAging ? Math.min(100, Math.round((daysAging / estimatedDays) * 100)) : null;
 

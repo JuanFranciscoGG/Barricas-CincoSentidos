@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
+import { listRegionOptions } from "@/lib/regions";
 import { Card } from "@/components/ui/Card";
 import { CopyButton } from "@/components/CopyButton";
 import { getSession } from "@/lib/session";
@@ -18,12 +19,13 @@ import { PROJECT_STATUS_LABELS, type ProjectStatus } from "@/lib/enums";
 export default async function BarrelsPage() {
   const session = await getSession();
   const isAdmin = session.role === "owner_admin";
-  const [projects, customers] = await Promise.all([
+  const [projects, customers, regions] = await Promise.all([
     prisma.wineProject.findMany({
       include: { customer: true, barrels: { orderBy: { createdAt: "asc" } } },
       orderBy: { createdAt: "desc" },
     }),
     prisma.customer.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }),
+    listRegionOptions(),
   ]);
 
   return (
@@ -63,8 +65,15 @@ export default async function BarrelsPage() {
             <Field label="Añada" htmlFor="vintage">
               <Input id="vintage" name="vintage" type="number" placeholder="2026" />
             </Field>
-            <Field label="Origen" htmlFor="origin">
-              <Input id="origin" name="origin" placeholder="Agrelo, Luján de Cuyo, Mendoza" />
+            <Field label="Región" htmlFor="originKnowledgeKey" hint="Solo las regiones guardadas en Conocimiento.">
+              <Select id="originKnowledgeKey" name="originKnowledgeKey" defaultValue="">
+                <option value="">Sin región por ahora</option>
+                {regions.map((r) => (
+                  <option key={r.key} value={r.key}>
+                    {r.locationLine ? `${r.title} — ${r.locationLine}` : r.title}
+                  </option>
+                ))}
+              </Select>
             </Field>
             <Field label="Número de barrica" htmlFor="barrelNumber">
               <Input id="barrelNumber" name="barrelNumber" placeholder="CS-025" required />

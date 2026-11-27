@@ -120,13 +120,8 @@ export async function resolveCard(
   };
 }
 
-/** Only maps to bands that actually have a curated entry — see prisma/seed.ts. */
-export function agingBandKeyFor(monthsAging: number): string | null {
-  if (monthsAging < 0) return null;
-  if (monthsAging < 9) return "band-0-9-months";
-  if (monthsAging <= 15) return "band-9-15-months";
-  return "band-15-plus-months";
-}
+/** Only maps to bands that actually have a curated entry — see prisma/seed.ts. Pure, so it lives in aging.ts (testable). */
+export { agingBandKeyFor } from "@/lib/aging";
 
 export interface WineLayer {
   axis: string;

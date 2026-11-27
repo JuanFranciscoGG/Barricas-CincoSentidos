@@ -15,7 +15,6 @@ const base = {
   variety: "Malbec",
   vintage: "2025",
   vineyard: "",
-  origin: "Agrelo",
   volumeLiters: "225",
   alcohol: "13.5",
   startDate: "2026-02-01",
@@ -75,15 +74,38 @@ describe("edit project", () => {
 
   it("updates alcohol (accepting a decimal comma) and the other wine fields", async () => {
     const { p } = await fixture();
-    await edit.updateProject(p.id, { ...base, alcohol: "14,5", vintage: "2024", volumeLiters: "300", estimatedAgingMonths: "18", origin: "Luján de Cuyo", vineyard: "Finca Sur", status: "bottled" });
+    await edit.updateProject(p.id, { ...base, alcohol: "14,5", vintage: "2024", volumeLiters: "300", estimatedAgingMonths: "18", vineyard: "Finca Sur", status: "bottled" });
     const a = await prisma.wineProject.findUniqueOrThrow({ where: { id: p.id } });
     assert.equal(a.alcohol, 14.5);
     assert.equal(a.vintage, 2024);
     assert.equal(a.volumeLiters, 300);
     assert.equal(a.estimatedAgingMonths, 18);
-    assert.equal(a.origin, "Luján de Cuyo");
     assert.equal(a.vineyard, "Finca Sur");
     assert.equal(a.status, "bottled");
+  });
+
+  it("region only comes from Conocimiento and sets the origin line from it", async () => {
+    const { p } = await fixture();
+    const topic = await prisma.knowledgeTopic.upsert({ where: { key: "region" }, update: {}, create: { key: "region", label: "Regiones" } });
+    const variety = await prisma.knowledgeTopic.upsert({ where: { key: "variety" }, update: {}, create: { key: "variety", label: "Variedades" } });
+    const key = `region-${Math.random().toString(36).slice(2, 8)}`;
+    await prisma.knowledgeEntry.create({ data: { topicId: topic.id, key, title: "Los Chacayes", locationLine: "Tunuyán, Valle de Uco, Mendoza", factChips: "[]", narrative: "x", status: "published" } });
+    const draft = await prisma.knowledgeEntry.create({ data: { topicId: topic.id, key: `${key}-draft`, title: "Borrador", factChips: "[]", narrative: "x" } });
+    const grape = await prisma.knowledgeEntry.create({ data: { topicId: variety.id, key: `${key}-grape`, title: "Malbec", factChips: "[]", narrative: "x", status: "published" } });
+
+    await edit.updateProject(p.id, { ...base, originKnowledgeKey: key, origin: "texto libre ignorado" });
+    const a = await prisma.wineProject.findUniqueOrThrow({ where: { id: p.id } });
+    assert.equal(a.originKnowledgeKey, key);
+    assert.equal(a.origin, "Los Chacayes, Tunuyán, Valle de Uco, Mendoza");
+
+    for (const bad of ["no-existe", draft.key, grape.key]) {
+      await assert.rejects(() => edit.updateProject(p.id, { ...base, originKnowledgeKey: bad }), edit.EditError);
+    }
+
+    await edit.updateProject(p.id, { ...base, originKnowledgeKey: "" });
+    const b = await prisma.wineProject.findUniqueOrThrow({ where: { id: p.id } });
+    assert.equal(b.originKnowledgeKey, null);
+    assert.equal(b.origin, null);
   });
 
   it("empty optional fields clear them; required ones are enforced", async () => {
