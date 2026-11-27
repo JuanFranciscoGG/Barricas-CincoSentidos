@@ -3,7 +3,6 @@ import { prisma } from "@/lib/prisma";
 import { listRegionOptions } from "@/lib/regions";
 import { Card } from "@/components/ui/Card";
 import { CopyButton } from "@/components/CopyButton";
-import { getSession } from "@/lib/session";
 import { publicWineUrl } from "@/lib/url";
 import { Field, Input, Select } from "@/components/ui/Field";
 import { Button } from "@/components/ui/Button";
@@ -17,8 +16,6 @@ import { PROJECT_STATUS_LABELS, type ProjectStatus } from "@/lib/enums";
  * for what opens on the other end — the PIN screen.
  */
 export default async function BarrelsPage() {
-  const session = await getSession();
-  const isAdmin = session.role === "owner_admin";
   const [projects, customers, regions] = await Promise.all([
     prisma.wineProject.findMany({
       // One row per barrel's CURRENT wine (plus projects without a barrel). Previous
@@ -96,7 +93,7 @@ export default async function BarrelsPage() {
                 <th className="px-5 py-3 font-medium">Cliente</th>
                 <th className="px-5 py-3 font-medium">Barrica</th>
                 <th className="px-5 py-3 font-medium">URL</th>
-                <th className="px-5 py-3 font-medium">Acciones</th>
+                <th className="px-5 py-3 font-medium text-right">Editar</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -122,37 +119,20 @@ export default async function BarrelsPage() {
                         {barrel?.number ?? "—"}
                       </span>
                     </td>
-                    <td className="px-5 py-4 max-w-xs">
-                      <span className="font-mono text-xs text-ink-soft break-all">{url}</span>
-                    </td>
                     <td className="px-5 py-4">
-                      <div className="flex flex-wrap gap-2">
-                        <CopyButton text={url} label="Copiar URL" />
-                        {barrel && (
-                          <Link
-                            href={`/dashboard/barrels/${barrel.id}`}
-                            className="text-sm text-ink-soft hover:text-brass-strong underline underline-offset-2 self-center"
-                          >
-                            Ver detalles
-                          </Link>
-                        )}
-                        {isAdmin && barrel && (
-                          <Link
-                            href={`/dashboard/barrels/${barrel.id}/pin`}
-                            className="text-sm text-ink-soft hover:text-brass-strong underline underline-offset-2 self-center"
-                          >
-                            Ver PIN
-                          </Link>
-                        )}
-                        <a
-                          href={url}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="text-sm text-ink-soft hover:text-brass-strong underline underline-offset-2 self-center"
-                        >
-                          Abrir vista del cliente
-                        </a>
+                      <div className="flex items-center gap-2">
+                        <span className="block min-w-0 max-w-[9rem] sm:max-w-[16rem] lg:max-w-[24rem] font-mono text-xs text-ink-soft truncate" title={url}>{url}</span>
+                        <CopyButton text={url} label="Copiar URL" copiedLabel="URL copiada" iconOnly />
                       </div>
+                    </td>
+                    <td className="px-5 py-4 text-right">
+                      {barrel ? (
+                        <Link href={`/dashboard/barrels/${barrel.id}`}>
+                          <Button variant="secondary" size="sm">Editar</Button>
+                        </Link>
+                      ) : (
+                        <span className="text-xs text-ink-faint">—</span>
+                      )}
                     </td>
                   </tr>
                 );
