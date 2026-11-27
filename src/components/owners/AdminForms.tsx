@@ -199,8 +199,8 @@ export function AssignmentForm({
     >
       <div className="flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1 text-[0.65rem] uppercase tracking-[0.16em] text-ink-faint font-[family-name:var(--font-archivo)]">
-          Botellas asignadas
-          <Input name="allocation" type="number" min={gifted} step={1} defaultValue={values.allocation} className="w-28" />
+          Límite de botellas
+          <Input name="allocation" type="number" min={0} step={1} defaultValue={values.allocation} className="w-28" />
         </label>
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" name="canEditStory" defaultChecked={values.canEditStory} /> Historia
@@ -212,7 +212,34 @@ export function AssignmentForm({
           {pending ? "Guardando…" : "Guardar"}
         </Button>
       </div>
+      <p className="text-xs text-ink-faint">0 = sin límite: dedica de todas las botellas de la barrica.{gifted > 0 ? ` Ya dedicó ${gifted}.` : ""}</p>
       <Feedback state={state} />
+    </form>
+  );
+}
+
+/** Create a new owner and add them to this barrel in one step (name required; phone for WhatsApp). */
+export function NewOwnerForm({ action }: { action: Action }) {
+  const [state, formAction, pending] = useActionState(action, initial);
+  return (
+    <form action={formAction} className="grid gap-3 sm:grid-cols-3">
+      <Field label="Nombre" htmlFor="no-name">
+        <Input id="no-name" name="name" required minLength={2} maxLength={80} autoComplete="off" />
+      </Field>
+      <Field label="Teléfono (WhatsApp)" htmlFor="no-phone" hint="Con código de país, ej. 5492614000000">
+        <Input id="no-phone" name="phone" inputMode="tel" autoComplete="off" />
+      </Field>
+      <Field label="Email (opcional)" htmlFor="no-email">
+        <Input id="no-email" name="email" type="email" autoComplete="off" />
+      </Field>
+      <div className="sm:col-span-3 flex flex-col gap-2">
+        <Feedback state={state} />
+        <div>
+          <Button type="submit" size="sm" disabled={pending}>
+            {pending ? "Agregando…" : "Agregar dueño"}
+          </Button>
+        </div>
+      </div>
     </form>
   );
 }

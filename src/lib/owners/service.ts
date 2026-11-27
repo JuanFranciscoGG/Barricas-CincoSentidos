@@ -188,7 +188,7 @@ export async function setAllocation(assignmentId: string, allocation: number, ac
     return tx.$executeRaw`
     UPDATE "BarrelOwnership" SET "allocation" = ${allocation}
     WHERE "id" = ${assignmentId} AND "endedAt" IS NULL
-      AND ${allocation} >= (SELECT COUNT(*) FROM "Gift" g WHERE g."assignmentId" = "BarrelOwnership"."id" AND g."status" = 'completed')
+      AND (${allocation} = 0 OR ${allocation} >= (SELECT COUNT(*) FROM "Gift" g WHERE g."assignmentId" = "BarrelOwnership"."id" AND g."status" = 'completed'))
       AND COALESCE((SELECT "bottleCount" FROM "BottlingRecord" WHERE "projectId" = ${a.barrel.projectId} ORDER BY "bottlingDate" DESC, "createdAt" DESC LIMIT 1), 0)
           >= ${allocation}
              + (SELECT COALESCE(SUM(o2."allocation"), 0) FROM "BarrelOwnership" o2 JOIN "Barrel" b2 ON b2."id" = o2."barrelId"
@@ -416,6 +416,10 @@ export async function getInventory(barrelId: string) {
   const total = bottling?.bottleCount ?? 0;
   const giftsBy = new Map(grouped.map((g) => [g.assignmentId, g._count._all]));
   const committed = (projectAllocs._sum.allocation ?? 0) + orphanGifts;
+  // Allocation 0 = no personal limit: that owner dedicates from the barrel's bottles
+  // that are not reserved by owners who do have a limit.
+  const reserved = assignments.filter((a) => a.allocation > 0).reduce((n, a) => n + Math.max(0, a.allocation - (giftsBy.get(a.id) ?? 0)), 0);
+  const shared = Math.max(0, total - giftedTotal - reserved);
   return {
     total,
     bottled: Boolean(bottling),
@@ -432,8 +436,9 @@ export async function getInventory(barrelId: string) {
         canGift: a.canGift,
         canEditStory: a.canEditStory,
         allocation: a.allocation,
+        unlimited: a.allocation === 0,
         gifted,
-        remaining: Math.max(0, a.allocation - gifted),
+        remaining: a.allocation === 0 ? shared : Math.min(Math.max(0, a.allocation - gifted), Math.max(0, total - giftedTotal)),
       };
     }),
   };
@@ -496,7 +501,15 @@ export async function createGift(auth: { barrelId: string; sessionVersion: numbe
       WHERE bo."id" = ${assignment.id} AND bo."endedAt" IS NULL AND bo."canGift" = true
         AND o."status" = 'active'
         AND b."accessRevoked" = false AND b."pinHash" IS NOT NULL AND b."sessionVersion" = ${auth.sessionVersion}
-        AND bo."allocation" > (SELECT COUNT(*) FROM "Gift" g WHERE g."assignmentId" = bo."id" AND g."status" = 'completed')
+        AND (
+          (bo."allocation" > 0 AND bo."allocation" > (SELECT COUNT(*) FROM "Gift" g WHERE g."assignmentId" = bo."id" AND g."status" = 'completed'))
+          OR (bo."allocation" = 0 AND
+            COALESCE((SELECT "bottleCount" FROM "BottlingRecord" WHERE "projectId" = b."projectId" ORDER BY "bottlingDate" DESC, "createdAt" DESC LIMIT 1), 0)
+            - (SELECT COUNT(*) FROM "Gift" WHERE "projectId" = b."projectId" AND "status" = 'completed')
+            - (SELECT COALESCE(SUM(GREATEST(o2."allocation" - (SELECT COUNT(*) FROM "Gift" g2 WHERE g2."assignmentId" = o2."id" AND g2."status" = 'completed'), 0)), 0)
+                 FROM "BarrelOwnership" o2 JOIN "Barrel" b2 ON b2."id" = o2."barrelId"
+                 WHERE b2."projectId" = b."projectId" AND o2."endedAt" IS NULL AND o2."allocation" > 0) > 0)
+        )
         AND COALESCE((SELECT "bottleCount" FROM "BottlingRecord" WHERE "projectId" = b."projectId" ORDER BY "bottlingDate" DESC, "createdAt" DESC LIMIT 1), 0)
             > (SELECT COUNT(*) FROM "Gift" WHERE "projectId" = b."projectId" AND "status" = 'completed')`;
     });

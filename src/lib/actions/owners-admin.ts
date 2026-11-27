@@ -103,6 +103,14 @@ export async function addOwnerToBarrelAction(barrelId: string, _prev: AdminState
   return run((a) => assignOwner(ownerId, barrelId, { allocation: intOrZero(fd, "allocation") }, a).then(() => undefined), "Dueño agregado a la barrica.");
 }
 
+/** From a barrel's page: create a new owner and add them to the barrel in one step. */
+export async function createOwnerForBarrelAction(barrelId: string, _prev: AdminState, fd: FormData): Promise<AdminState> {
+  return run(async (a) => {
+    const owner = await createOwner({ name: str(fd, "name"), phone: str(fd, "phone"), email: str(fd, "email") }, a);
+    await assignOwner(owner.id, barrelId, {}, a);
+  }, "Dueño creado y agregado a la barrica.");
+}
+
 /** From an owner's page: add a barrel (optionally with an initial allocation). */
 export async function addBarrelToOwnerAction(ownerId: string, _prev: AdminState, fd: FormData): Promise<AdminState> {
   const barrelId = str(fd, "barrelId");

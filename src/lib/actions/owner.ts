@@ -23,7 +23,7 @@ export interface OwnerPanel {
   canGift: boolean;
   inventory: { total: number; giftedTotal: number; unallocated: number; bottled: boolean };
   /** Owners selectable as giver (active assignment, gifting allowed). */
-  givers: { ownerId: string; name: string; allocation: number; gifted: number; remaining: number }[];
+  givers: { ownerId: string; name: string; allocation: number; unlimited: boolean; gifted: number; remaining: number }[];
   story: { text: string; visible: boolean };
   gifts: { id: string; recipientName: string; message: string | null; giverName: string; createdAt: string }[];
 }
@@ -64,7 +64,7 @@ export async function getOwnerStatus(token: string): Promise<OwnerStatus> {
     inventory: { total: inventory.total, giftedTotal: inventory.giftedTotal, unallocated: inventory.unallocated, bottled: inventory.bottled },
     givers: inventory.owners
       .filter((o) => o.ownerActive && o.canGift)
-      .map((o) => ({ ownerId: o.ownerId, name: o.name, allocation: o.allocation, gifted: o.gifted, remaining: o.remaining })),
+      .map((o) => ({ ownerId: o.ownerId, name: o.name, allocation: o.allocation, unlimited: o.unlimited, gifted: o.gifted, remaining: o.remaining })),
     story: { text: project.story?.text ?? "", visible: project.story?.visible ?? false },
     gifts: gifts.map((g) => ({ id: g.id, recipientName: g.recipientName, message: g.message, giverName: g.owner.name, createdAt: g.createdAt.toISOString() })),
   };

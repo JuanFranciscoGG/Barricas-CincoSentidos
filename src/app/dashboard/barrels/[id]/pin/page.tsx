@@ -4,10 +4,11 @@ import { prisma } from "@/lib/prisma";
 import { requireAdminSession } from "@/lib/auth-guard";
 import { Card, CardTitle } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
-import { ActionButton, AddForm, AssignmentForm, TokenIssuer } from "@/components/owners/AdminForms";
+import { ActionButton, AddForm, AssignmentForm, NewOwnerForm, TokenIssuer } from "@/components/owners/AdminForms";
 import { AuditTable } from "@/components/owners/AuditTable";
 import {
   addOwnerToBarrelAction,
+  createOwnerForBarrelAction,
   issuePinActivationAction,
   issuePinResetAction,
   revokeAssignmentAction,
@@ -108,7 +109,7 @@ export default async function BarrelAccessPage({ params }: { params: Promise<{ i
 
           <div className="mt-4 flex flex-col gap-4">
             {activeAssignments.length === 0 ? (
-              <p className="text-sm text-ink-soft">Primero agregá al menos un dueño a la barrica.</p>
+              <p className="text-sm text-ink-soft">Primero agregá al menos un dueño a la barrica (más abajo, en «Dueños»).</p>
             ) : (
               <TokenIssuer
                 key="pin-issuer"
@@ -182,7 +183,7 @@ export default async function BarrelAccessPage({ params }: { params: Promise<{ i
       </Card>
 
       <Card>
-        <CardTitle>Dueños y botellas asignadas</CardTitle>
+        <CardTitle>Dueños</CardTitle>
         <div className="mt-4 flex flex-col divide-y divide-line">
           {activeAssignments.length === 0 && <p className="text-sm text-ink-faint py-2">Esta barrica no tiene dueños. Su página pública funciona igual.</p>}
           {activeAssignments.map((a) => {
@@ -198,7 +199,12 @@ export default async function BarrelAccessPage({ params }: { params: Promise<{ i
                     <span className="block text-xs text-ink-faint">{a.owner.phone || a.owner.email || "Sin contacto"}</span>
                   </div>
                   <div className="text-sm text-ink-soft">
-                    Dedicadas {inv?.gifted ?? 0} · Quedan <strong className="text-ink">{inv?.remaining ?? 0}</strong> de {a.allocation}
+                    Dedicadas {inv?.gifted ?? 0} ·{" "}
+                    {a.allocation === 0 ? (
+                      <>Sin límite · <strong className="text-ink">{inv?.remaining ?? 0}</strong> disponibles</>
+                    ) : (
+                      <>Quedan <strong className="text-ink">{inv?.remaining ?? 0}</strong> de {a.allocation}</>
+                    )}
                   </div>
                 </div>
                 <AssignmentForm
@@ -219,7 +225,17 @@ export default async function BarrelAccessPage({ params }: { params: Promise<{ i
           })}
         </div>
 
-        <div className="mt-6 max-w-md">
+        <div className="mt-6 border-t border-line pt-5">
+          <h3 className="text-sm font-medium mb-3">Agregar un dueño nuevo</h3>
+          <NewOwnerForm action={createOwnerForBarrelAction.bind(null, barrel.id)} />
+          <p className="text-xs text-ink-faint mt-2">
+            Queda habilitado para editar la historia y dedicar botellas, sin límite de botellas. Si querés limitarlo, cambiá el límite después.
+          </p>
+        </div>
+
+        <details className="mt-5 max-w-md">
+          <summary className="text-sm text-ink-soft cursor-pointer">…o elegir un dueño ya cargado</summary>
+          <div className="mt-3">
           <AddForm
             action={addOwnerToBarrelAction.bind(null, barrel.id)}
             fieldName="ownerId"
@@ -227,7 +243,8 @@ export default async function BarrelAccessPage({ params }: { params: Promise<{ i
             submitLabel="Agregar a la barrica"
             options={owners.filter((o) => !assigned.has(o.id)).map((o) => ({ id: o.id, label: o.name }))}
           />
-        </div>
+          </div>
+        </details>
 
         {past.length > 0 && (
           <div className="mt-6">
