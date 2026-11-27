@@ -159,7 +159,7 @@ export async function revealBarrelPinAction(barrelId: string): Promise<{ ok: tru
   try {
     const r = await revealBarrelPin(String(barrelId), await actor());
     if (!r.configured) return { ok: false, message: "Todavía sin PIN" };
-    if (!r.available) return { ok: false, message: "PIN anterior a esta función: restablecelo para poder verlo" };
+    if (!r.available) return { ok: false, message: "No visible: restablecé el PIN" };
     return { ok: true, pin: r.pin };
   } catch (e) {
     return { ok: false, message: message(e) };

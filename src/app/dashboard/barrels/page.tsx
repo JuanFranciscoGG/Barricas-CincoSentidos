@@ -93,11 +93,11 @@ export default async function BarrelsPage() {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-line text-left text-xs uppercase tracking-wide text-ink-faint">
-                <th className="px-5 py-3 font-medium">Cliente</th>
-                <th className="px-5 py-3 font-medium">Barrica</th>
-                <th className="px-5 py-3 font-medium">URL</th>
-                {isAdmin && <th className="px-5 py-3 font-medium">PIN</th>}
-                <th className="px-5 py-3 font-medium text-right">Editar</th>
+                <th className="px-3 py-3 font-medium">Cliente</th>
+                <th className="px-3 py-3 font-medium">Barrica</th>
+                <th className="px-3 py-3 font-medium">URL</th>
+                {isAdmin && <th className="px-3 py-3 font-medium">PIN</th>}
+                <th className="px-3 py-3 font-medium text-right">Editar</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -107,7 +107,7 @@ export default async function BarrelsPage() {
                 const url = publicWineUrl(barrel?.publicToken ?? p.publicToken);
                 return (
                   <tr key={p.id} className="align-top">
-                    <td className="px-5 py-4">
+                    <td className="px-3 py-4">
                       <Link
                         href={`/dashboard/customers/${p.customerId}`}
                         className="font-medium hover:text-brass-strong"
@@ -118,19 +118,19 @@ export default async function BarrelsPage() {
                         {p.variety} {p.vintage ?? ""} · {PROJECT_STATUS_LABELS[p.status as ProjectStatus]}
                       </span>
                     </td>
-                    <td className="px-5 py-4">
+                    <td className="px-3 py-4">
                       <span className="font-mono text-brass-strong font-semibold">
                         {barrel?.number ?? "—"}
                       </span>
                     </td>
-                    <td className="px-5 py-4">
+                    <td className="px-3 py-4">
                       <div className="flex items-center gap-2">
-                        <span className="block min-w-0 max-w-[9rem] sm:max-w-[16rem] lg:max-w-[24rem] font-mono text-xs text-ink-soft truncate" title={url}>{url}</span>
+                        <span className="block min-w-0 max-w-[8rem] lg:max-w-[14rem] xl:max-w-[24rem] font-mono text-xs text-ink-soft truncate" title={url}>{url}</span>
                         <CopyButton text={url} label="Copiar URL" copiedLabel="URL copiada" iconOnly />
                       </div>
                     </td>
                     {isAdmin && (
-                      <td className="px-5 py-4 whitespace-nowrap">
+                      <td className="px-3 py-4 whitespace-nowrap">
                         {barrel?.pinHash ? (
                           <PinReveal barrelId={barrel.id} />
                         ) : barrel ? (
@@ -142,7 +142,7 @@ export default async function BarrelsPage() {
                         )}
                       </td>
                     )}
-                    <td className="px-5 py-4 text-right">
+                    <td className="px-3 py-4 text-right">
                       {barrel ? (
                         <Link href={`/dashboard/barrels/${barrel.id}`}>
                           <Button variant="secondary" size="sm">Editar</Button>
@@ -156,7 +156,7 @@ export default async function BarrelsPage() {
               })}
               {projects.length === 0 && (
                 <tr>
-                  <td colSpan={isAdmin ? 5 : 4} className="px-5 py-6 text-sm text-ink-faint">
+                  <td colSpan={isAdmin ? 5 : 4} className="px-3 py-6 text-sm text-ink-faint">
                     Todavía no hay barricas cargadas.
                   </td>
                 </tr>
