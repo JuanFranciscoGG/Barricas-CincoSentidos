@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { Card, CardTitle } from "@/components/ui/Card";
 import { Field, Input, Select, Textarea } from "@/components/ui/Field";
 import { Button } from "@/components/ui/Button";
+import { requireStaffSession } from "@/lib/auth-guard";
 import { Badge } from "@/components/ui/Badge";
 import {
   createOperationType,
@@ -29,6 +30,7 @@ function CategorySelect({ defaultValue }: { defaultValue: string }) {
 }
 
 export default async function OperationTypesPage() {
+  await requireStaffSession();
   const types = await prisma.operationType.findMany({
     orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
     include: { _count: { select: { operations: true } } },

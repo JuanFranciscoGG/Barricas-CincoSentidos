@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { LogForm } from "./LogForm";
 import { suggestNextOperation } from "@/lib/operation-catalog";
 import { resolveAdminProduction } from "@/lib/productions";
+import { requireStaffSession } from "@/lib/auth-guard";
 
 export default async function LogPage({
   params,
@@ -11,6 +12,7 @@ export default async function LogPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ barrel?: string; saved?: string; produccion?: string }>;
 }) {
+  await requireStaffSession();
   const { id: barrelId } = await params;
   const { barrel, saved, produccion } = await searchParams;
 

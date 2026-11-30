@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { createBottlingRecord } from "@/lib/actions/bottling";
 import { LABEL_STATUSES, LABEL_STATUS_LABELS, type LabelStatus } from "@/lib/enums";
 import { resolveAdminProduction } from "@/lib/productions";
+import { requireStaffSession } from "@/lib/auth-guard";
 
 function today() {
   const d = new Date();
@@ -21,6 +22,7 @@ export default async function NewBottlingPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ produccion?: string }>;
 }) {
+  await requireStaffSession();
   const { id: barrelId } = await params;
   const { produccion } = await searchParams;
   // Bottling can be recorded for the current wine or, later, for a previous one of THIS barrel.

@@ -8,12 +8,14 @@ import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { PROJECT_STATUS_LABELS, type ProjectStatus } from "@/lib/enums";
 import { createProject } from "@/lib/actions/projects";
+import { requireStaffSession } from "@/lib/auth-guard";
 
 export default async function CustomerDetailPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await requireStaffSession();
   const { id } = await params;
   const customer = await prisma.customer.findUnique({ where: { id } });
   if (!customer) notFound();

@@ -7,7 +7,7 @@ import { publicWineUrl } from "@/lib/url";
 import { Field, Input, Select } from "@/components/ui/Field";
 import { Button } from "@/components/ui/Button";
 import { createProject } from "@/lib/actions/projects";
-import { getSession } from "@/lib/session";
+import { requireStaffSession } from "@/lib/auth-guard";
 import { PinReveal } from "@/components/owners/PinReveal";
 import { PROJECT_STATUS_LABELS, type ProjectStatus } from "@/lib/enums";
 
@@ -18,7 +18,7 @@ import { PROJECT_STATUS_LABELS, type ProjectStatus } from "@/lib/enums";
  * for what opens on the other end — the PIN screen.
  */
 export default async function BarrelsPage() {
-  const isAdmin = (await getSession()).role === "owner_admin";
+  const isAdmin = (await requireStaffSession()).role === "owner_admin";
   const [projects, customers, regions] = await Promise.all([
     prisma.wineProject.findMany({
       // One row per barrel's CURRENT wine (plus projects without a barrel). Previous

@@ -12,7 +12,7 @@ import { DuelaCard } from "@/components/DuelaCard";
 import { publicWineUrl } from "@/lib/url";
 import { barrelPath, productionPath } from "@/lib/admin-routes";
 import { listBarrelProductions, resolveAdminProduction, wineLabel } from "@/lib/productions";
-import { getSession } from "@/lib/session";
+import { requireStaffSession } from "@/lib/auth-guard";
 import { BottlingEditForm } from "@/components/project/BottlingEditForm";
 import { updateBottlingRecordAction } from "@/lib/actions/bottling";
 import { toDateInputValue } from "@/lib/dates";
@@ -31,6 +31,7 @@ export default async function BarrelDetailPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ logged?: string; nueva?: string; produccion?: string }>;
 }) {
+  const staff = await requireStaffSession();
   const { id: barrelId } = await params;
   const { logged, nueva, produccion } = await searchParams;
   const base = barrelPath(barrelId);
@@ -42,7 +43,7 @@ export default async function BarrelDetailPage({
   const id = selected.projectId;
   const isCurrent = selected.isCurrent;
   const pid = isCurrent ? null : id;
-  const isAdmin = (await getSession()).role === "owner_admin";
+  const isAdmin = staff.role === "owner_admin";
 
   const project = await prisma.wineProject.findUnique({
     where: { id },

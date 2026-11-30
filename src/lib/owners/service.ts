@@ -356,12 +356,19 @@ export function verifyBarrelPin(barrelId: string, pin: string, now = new Date())
       await prisma.barrel.update({ where: { id: barrel.id }, data: { failedPinAttempts: 0, lockedUntil: null } });
       return { ok: true, barrelId: barrel.id, sessionVersion: barrel.sessionVersion };
     }
-    const failures = barrel.failedPinAttempts + 1;
-    const lockSec = lockSecondsFor(failures);
-    await prisma.barrel.update({
+    // Atomic increment: the in-process queue above does not span server instances, so a
+    // read-then-write counter could lose failures under parallel guesses on several instances.
+    const { failedPinAttempts: failures } = await prisma.barrel.update({
       where: { id: barrel.id },
-      data: { failedPinAttempts: failures, lockedUntil: lockSec ? new Date(now.getTime() + lockSec * 1000) : null },
+      data: { failedPinAttempts: { increment: 1 } },
+      select: { failedPinAttempts: true },
     });
+    const lockSec = lockSecondsFor(failures);
+    if (lockSec) {
+      const until = new Date(now.getTime() + lockSec * 1000);
+      // Never shorten a longer lock set meanwhile by a concurrent failure.
+      await prisma.barrel.updateMany({ where: { id: barrel.id, OR: [{ lockedUntil: null }, { lockedUntil: { lt: until } }] }, data: { lockedUntil: until } });
+    }
     await audit({ type: "system" }, "barrel.pin_failed", { type: "Barrel", id: barrel.id }, { failures });
     if (lockSec) return { ok: false, locked: true, retryAfterSec: lockSec, message: "Demasiados intentos. Esperá un momento antes de volver a probar." };
     return fail();

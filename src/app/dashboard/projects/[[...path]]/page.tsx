@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { primaryBarrelId, barrelPath } from "@/lib/admin-routes";
+import { requireStaffSession } from "@/lib/auth-guard";
 
 /**
  * The Proyectos section no longer exists — everything lives under Barricas.
@@ -13,6 +14,7 @@ export default async function LegacyProjectsRedirect({
   params: Promise<{ path?: string[] }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  await requireStaffSession();
   const { path = [] } = await params;
   const [projectId, ...rest] = path;
   if (!projectId) redirect("/dashboard/barrels");
