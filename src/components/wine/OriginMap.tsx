@@ -79,17 +79,27 @@ export function OriginMap({ place }: { place: OriginPlace }) {
   const anchor = marker ?? terrainPoint(0.5);
   const spots: Spot[] = [];
   if (place.teaser || chips.length) {
+    let others = 0;
     chips.slice(0, 3).forEach((c, i) => {
       const n = norm(c.label);
       const underground = n.startsWith("suelo");
       const sky = n.startsWith("clima");
+      // Chips that are neither soil nor climate stack above the marker, one
+      // full hotspot-height apart so two of them never sit on top of each other;
+      // near the top of the drawing they stack downward instead.
+      let otherY = 0;
+      if (!underground && !sky) {
+        const up = anchor.y - 18 - others * 24;
+        otherY = up >= 12 ? up : Math.min(150, anchor.y + 18 + others * 24);
+        others += 1;
+      }
       spots.push({
         key: `chip-${i}`,
         label: c.label.toUpperCase(),
         title: c.label,
         value: c.value,
         x: clamp(anchor.x + (sky ? 20 : underground ? 6 : -30), 24, 276),
-        y: underground ? Math.min(150, anchor.y + (156 - anchor.y) * 0.55) : sky ? Math.max(12, anchor.y - 52) : Math.max(12, anchor.y - 18 - i * 6),
+        y: underground ? Math.min(150, anchor.y + (156 - anchor.y) * 0.55) : sky ? Math.max(12, anchor.y - 52) : otherY,
       });
     });
   }

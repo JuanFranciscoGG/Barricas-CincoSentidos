@@ -1,6 +1,5 @@
 import { getBarrelAccess } from "@/lib/owner-session";
-import { getSession } from "@/lib/session";
-import { isStaff } from "@/lib/enums";
+import { hasStaffAccess } from "@/lib/auth-guard";
 import { barrelIdsAllowedForUpload, isCoverName } from "@/lib/upload-access";
 import { getStore } from "@/lib/storage";
 
@@ -19,8 +18,7 @@ const TYPES: Record<string, string> = {
 const NOT_FOUND = () => new Response("Not found", { status: 404, headers: { "Cache-Control": "no-store" } });
 
 async function mayViewPrivate(name: string): Promise<boolean> {
-  const staff = await getSession();
-  if (staff.userId && staff.role && isStaff(staff.role)) return true;
+  if (await hasStaffAccess()) return true;
   for (const barrelId of await barrelIdsAllowedForUpload(name)) {
     if (await getBarrelAccess(barrelId)) return true;
   }

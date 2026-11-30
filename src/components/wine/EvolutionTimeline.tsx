@@ -12,6 +12,8 @@ export interface EvolutionEntry {
   isNow?: boolean;
   isBottling?: boolean;
   bottleCount?: number | null;
+  /** The bottle count is an estimate (shown as "estimadas"). */
+  bottleCountEstimated?: boolean;
   litersObtained?: number | null;
 }
 
@@ -151,13 +153,18 @@ export function EvolutionTimeline({
                       <div className="mt-3 grid grid-cols-2 gap-x-2.5 gap-y-3">
                         <div>
                           <div style={{ fontSize: 25, lineHeight: 1 }}>{ev.bottleCount ?? "—"}</div>
-                          <div className="cs-eyebrow mt-1">BOTELLAS</div>
+                          <div className="cs-eyebrow mt-1">{ev.bottleCountEstimated && ev.bottleCount ? "BOTELLAS ESTIMADAS" : "BOTELLAS"}</div>
                         </div>
                         <div>
                           <div style={{ fontSize: 25, lineHeight: 1 }}>{ev.litersObtained ? `${ev.litersObtained} L` : "—"}</div>
                           <div className="cs-eyebrow mt-1">VOLUMEN</div>
                         </div>
                       </div>
+                      {ev.bottleCountEstimated && ev.bottleCount ? (
+                        <p className="cs-sans" style={{ margin: "12px 0 0", fontSize: 12, lineHeight: 1.5, color: "var(--cs-ink-soft)" }}>
+                          Es una cantidad estimada: la bodega confirma el número final de botellas.
+                        </p>
+                      ) : null}
                     </div>
                   )}
                 </Reveal>

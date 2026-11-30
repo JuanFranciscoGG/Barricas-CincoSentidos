@@ -38,17 +38,17 @@ function clean(input: { title: string; body?: string | null; publishedAt?: strin
 }
 
 export async function createNote(barrelId: string, input: { title: string; body?: string | null; publishedAt?: string | null }, createdById?: string | null) {
-  const barrel = await prisma.barrel.findUnique({ where: { id: barrelId }, include: { project: true } });
+  const barrel = await prisma.barrel.findUnique({ where: { id: barrelId } });
   if (!barrel) throw new NoteError("Barrica no encontrada.");
   const data = clean(input);
   const note = await prisma.barrelNote.create({
     data: { barrelId, title: data.title, body: data.body, publishedAt: data.publishedAt ?? new Date(), createdById: createdById ?? null },
   });
-  return { note, publicToken: barrel.project.publicToken };
+  return { note, publicToken: barrel.publicToken };
 }
 
 export async function updateNote(noteId: string, input: { title: string; body?: string | null; publishedAt?: string | null }) {
-  const existing = await prisma.barrelNote.findUnique({ where: { id: noteId }, include: { barrel: { include: { project: true } } } });
+  const existing = await prisma.barrelNote.findUnique({ where: { id: noteId }, include: { barrel: true } });
   if (!existing) throw new NoteError("Nota no encontrada.");
   const data = clean(input);
   await prisma.barrelNote.update({
@@ -56,14 +56,14 @@ export async function updateNote(noteId: string, input: { title: string; body?: 
     // barrelId is never changed on edit: a note always stays with the barrel it was written for.
     data: { title: data.title, body: data.body, ...(data.publishedAt ? { publishedAt: data.publishedAt } : {}) },
   });
-  return { publicToken: existing.barrel.project.publicToken };
+  return { publicToken: existing.barrel.publicToken };
 }
 
 export async function deleteNote(noteId: string) {
-  const existing = await prisma.barrelNote.findUnique({ where: { id: noteId }, include: { barrel: { include: { project: true } } } });
+  const existing = await prisma.barrelNote.findUnique({ where: { id: noteId }, include: { barrel: true } });
   if (!existing) throw new NoteError("Nota no encontrada.");
   await prisma.barrelNote.delete({ where: { id: noteId } });
-  return { publicToken: existing.barrel.project.publicToken };
+  return { publicToken: existing.barrel.publicToken };
 }
 
 /** Newest note of THIS barrel only. */

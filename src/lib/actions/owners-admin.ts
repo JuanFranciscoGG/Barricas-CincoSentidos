@@ -11,6 +11,7 @@ import {
   issueBarrelToken,
   OwnerError,
   revokeAssignment,
+  revealBarrelPin,
   revokeBarrelSessions,
   setAccessRevoked,
   setAllocation,
@@ -22,9 +23,9 @@ import {
 
 /**
  * Winery-side ownership management. Every action requires the Dirección role
- * (requireAdminSession) and is audit-logged. Nothing here can read a PIN —
- * only a bcrypt verifier exists — and PIN setup links are returned once, to
- * the admin's screen, and never stored in plaintext.
+ * (requireAdminSession) and is audit-logged. Dirección can look up a barrel's
+ * PIN (stored encrypted, each look-up audited); PIN setup links are returned
+ * once, to the admin's screen, and never stored in plaintext.
  */
 
 async function actor(): Promise<Actor> {
@@ -102,6 +103,14 @@ export async function addOwnerToBarrelAction(barrelId: string, _prev: AdminState
   return run((a) => assignOwner(ownerId, barrelId, { allocation: intOrZero(fd, "allocation") }, a).then(() => undefined), "Dueño agregado a la barrica.");
 }
 
+/** From a barrel's page: create a new owner and add them to the barrel in one step. */
+export async function createOwnerForBarrelAction(barrelId: string, _prev: AdminState, fd: FormData): Promise<AdminState> {
+  return run(async (a) => {
+    const owner = await createOwner({ name: str(fd, "name"), phone: str(fd, "phone"), email: str(fd, "email") }, a);
+    await assignOwner(owner.id, barrelId, {}, a);
+  }, "Dueño creado y agregado a la barrica.");
+}
+
 /** From an owner's page: add a barrel (optionally with an initial allocation). */
 export async function addBarrelToOwnerAction(ownerId: string, _prev: AdminState, fd: FormData): Promise<AdminState> {
   const barrelId = str(fd, "barrelId");
@@ -151,6 +160,18 @@ export async function issuePinActivationAction(barrelId: string, _prev: AdminSta
 export async function issuePinResetAction(barrelId: string, _prev: AdminState, _fd: FormData): Promise<AdminState> {
   void _fd;
   return issue(barrelId, "reset");
+}
+
+/** Dirección only: the barrel's current PIN, to check the customer view. Audit-logged. */
+export async function revealBarrelPinAction(barrelId: string): Promise<{ ok: true; pin: string } | { ok: false; message: string }> {
+  try {
+    const r = await revealBarrelPin(String(barrelId), await actor());
+    if (!r.configured) return { ok: false, message: "Todavía sin PIN" };
+    if (!r.available) return { ok: false, message: "No visible: restablecé el PIN" };
+    return { ok: true, pin: r.pin };
+  } catch (e) {
+    return { ok: false, message: message(e) };
+  }
 }
 
 export async function setBarrelAccessAction(barrelId: string, revoked: boolean, _prev: AdminState, _fd: FormData): Promise<AdminState> {

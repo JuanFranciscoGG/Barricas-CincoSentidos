@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireStaffSession } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
+import { publicTokenForProject } from "@/lib/productions";
 
 /**
  * The customer tells their story out loud; a staff member transcribes it
@@ -32,5 +33,6 @@ export async function updateStory(formData: FormData) {
   ]);
 
   revalidatePath("/dashboard/barrels", "layout");
-  revalidatePath(`/wine/${project.publicToken}`);
+  const token = await publicTokenForProject(project.id);
+  if (token) revalidatePath(`/wine/${token}`);
 }

@@ -80,7 +80,9 @@ export async function drawBarrelToday(data: BarrelTodayData, now: Date = new Dat
   ls("0px");
 
   // --- Hero: days in barrel (or, without a recorded start date, the wine itself) ---
-  const days = agingDays(data.startDate, now);
+  // A finished aging stops counting on its recorded end date.
+  const ended = Boolean(data.agingEndDate);
+  const days = agingDays(data.startDate, data.agingEndDate ? new Date(data.agingEndDate) : now);
   const title = `${data.variety}${data.vintage ? ` ${data.vintage}` : ""}`;
   x.fillStyle = INK;
   if (days !== null) {
@@ -93,7 +95,7 @@ export async function drawBarrelToday(data: BarrelTodayData, now: Date = new Dat
     x.font = "40px Georgia, serif";
     x.fillStyle = MUTED;
     x.fillText(days === 1 ? "día" : "días", M + numW + 28, base - 52);
-    x.fillText("en crianza", M + numW + 28, base);
+    x.fillText(ended ? "de crianza" : "en crianza", M + numW + 28, base);
     y = base;
   } else {
     let size = 148;
@@ -117,7 +119,9 @@ export async function drawBarrelToday(data: BarrelTodayData, now: Date = new Dat
   const sentence =
     days !== null
       ? data.startDate
-        ? `${wineLine}, en barrica desde el ${fmtLong(new Date(data.startDate))}.`
+        ? ended
+          ? `${wineLine}, crianza finalizada el ${fmtLong(new Date(data.agingEndDate!))}.`
+          : `${wineLine}, en barrica desde el ${fmtLong(new Date(data.startDate))}.`
         : `${wineLine}.`
       : wineLine !== title
         ? `${data.wineName}.`

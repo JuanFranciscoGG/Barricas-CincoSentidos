@@ -2,20 +2,24 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { LogForm } from "./LogForm";
 import { suggestNextOperation } from "@/lib/operation-catalog";
+import { resolveAdminProduction } from "@/lib/productions";
+import { requireStaffSession } from "@/lib/auth-guard";
 
 export default async function LogPage({
   params,
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ barrel?: string; saved?: string }>;
+  searchParams: Promise<{ barrel?: string; saved?: string; produccion?: string }>;
 }) {
+  await requireStaffSession();
   const { id: barrelId } = await params;
-  const { barrel, saved } = await searchParams;
+  const { barrel, saved, produccion } = await searchParams;
 
-  const barrelRow = await prisma.barrel.findUnique({ where: { id: barrelId }, select: { projectId: true } });
-  if (!barrelRow) notFound();
-  const id = barrelRow.projectId;
+  // Operations go to the current wine, or to a previous wine of THIS barrel (?produccion=).
+  const selected = await resolveAdminProduction(barrelId, produccion);
+  if (!selected) notFound();
+  const id = selected.projectId;
 
   const [project, operationTypes, lastOperation, completedOps] = await Promise.all([
     prisma.wineProject.findUnique({
@@ -39,6 +43,11 @@ export default async function LogPage({
   ]);
 
   if (!project) notFound();
+  // A previous wine no longer has the barrel as "current", but its operations still happened in it.
+  if (!selected.isCurrent) {
+    const own = await prisma.barrel.findUnique({ where: { id: barrelId } });
+    if (own) project.barrels = [own];
+  }
 
   const currentStage = project.stages.find((s) => !s.completedAt) ?? project.stages[0] ?? null;
   const selectedBarrel = project.barrels.find((b) => b.id === (barrel || barrelId)) ?? project.barrels[0];
@@ -61,6 +70,9 @@ export default async function LogPage({
 
       <p className="text-sm text-ink-faint mb-1">{project.customer.name}</p>
       <h1 className="text-2xl font-medium mb-1">{project.name}</h1>
+      {!selected.isCurrent && (
+        <p className="text-sm text-sev-med bg-sev-med-bg px-3 py-2 mb-3">Vas a registrar una operación en un vino anterior de esta barrica.</p>
+      )}
 
       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-ink-soft mb-6">
         {selectedBarrel && (

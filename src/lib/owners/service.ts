@@ -1,6 +1,6 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
-import { comparePin, DUMMY_PIN_HASH, generateToken, hashPin, hashToken, isValidPin } from "./crypto";
+import { comparePin, decryptPin, DUMMY_PIN_HASH, encryptPin, generateToken, hashPin, hashToken, isValidPin } from "./crypto";
 
 /**
  * Framework-free core of the barrel PIN / owner / gifting system.
@@ -188,7 +188,7 @@ export async function setAllocation(assignmentId: string, allocation: number, ac
     return tx.$executeRaw`
     UPDATE "BarrelOwnership" SET "allocation" = ${allocation}
     WHERE "id" = ${assignmentId} AND "endedAt" IS NULL
-      AND ${allocation} >= (SELECT COUNT(*) FROM "Gift" g WHERE g."assignmentId" = "BarrelOwnership"."id" AND g."status" = 'completed')
+      AND (${allocation} = 0 OR ${allocation} >= (SELECT COUNT(*) FROM "Gift" g WHERE g."assignmentId" = "BarrelOwnership"."id" AND g."status" = 'completed'))
       AND COALESCE((SELECT "bottleCount" FROM "BottlingRecord" WHERE "projectId" = ${a.barrel.projectId} ORDER BY "bottlingDate" DESC, "createdAt" DESC LIMIT 1), 0)
           >= ${allocation}
              + (SELECT COALESCE(SUM(o2."allocation"), 0) FROM "BarrelOwnership" o2 JOIN "Barrel" b2 ON b2."id" = o2."barrelId"
@@ -226,7 +226,7 @@ export async function issueBarrelToken(barrelId: string, purpose: "activation" |
           // Old PIN stops working NOW, for every owner, and every session is cut.
           prisma.barrel.update({
             where: { id: barrelId },
-            data: { pinHash: null, pinSetAt: null, failedPinAttempts: 0, lockedUntil: null, sessionVersion: { increment: 1 } },
+            data: { pinHash: null, pinEncrypted: null, pinSetAt: null, failedPinAttempts: 0, lockedUntil: null, sessionVersion: { increment: 1 } },
           }),
         ]
       : []),
@@ -257,6 +257,7 @@ export async function redeemToken(raw: string, pin: string, pinConfirm: string, 
   if (!token) throw new OwnerError("invalid", "El enlace no es válido o venció. Pedí uno nuevo a la bodega.");
 
   const pinHash = await hashPin(pin);
+  const pinEncrypted = encryptPin(pin);
   await prisma.$transaction(async (tx) => {
     const claimed = await tx.barrelPinToken.updateMany({
       where: { id: token.id, usedAt: null, revokedAt: null, expiresAt: { gt: now } },
@@ -265,11 +266,25 @@ export async function redeemToken(raw: string, pin: string, pinConfirm: string, 
     if (claimed.count !== 1) throw new OwnerError("invalid", "El enlace no es válido o venció. Pedí uno nuevo a la bodega.");
     await tx.barrel.update({
       where: { id: token.barrelId },
-      data: { pinHash, pinSetAt: now, failedPinAttempts: 0, lockedUntil: null, sessionVersion: { increment: 1 } },
+      data: { pinHash, pinEncrypted, pinSetAt: now, failedPinAttempts: 0, lockedUntil: null, sessionVersion: { increment: 1 } },
     });
   });
   await audit({ type: "barrel", id: token.barrelId }, token.purpose === "reset" ? "barrel.pin_reset_completed" : "barrel.pin_activated", { type: "Barrel", id: token.barrelId });
   return { barrelId: token.barrelId };
+}
+
+/**
+ * The barrel's current PIN for Dirección (to check the customer view). Every
+ * look-up is audit-logged. `available: false` when the PIN was set before PINs
+ * were stored recoverably — resetting it makes it visible.
+ */
+export async function revealBarrelPin(barrelId: string, actor: Actor) {
+  const barrel = await prisma.barrel.findUnique({ where: { id: barrelId }, select: { pinHash: true, pinEncrypted: true } });
+  if (!barrel) throw new OwnerError("not_found", "Barrica no encontrada.");
+  if (!barrel.pinHash) return { configured: false as const };
+  const pin = decryptPin(barrel.pinEncrypted);
+  await audit(actor, "barrel.pin_viewed", { type: "Barrel", id: barrelId }, { available: Boolean(pin) });
+  return pin ? { configured: true as const, available: true as const, pin } : { configured: true as const, available: false as const };
 }
 
 // ---------------------------------------------------------------------------
@@ -341,12 +356,19 @@ export function verifyBarrelPin(barrelId: string, pin: string, now = new Date())
       await prisma.barrel.update({ where: { id: barrel.id }, data: { failedPinAttempts: 0, lockedUntil: null } });
       return { ok: true, barrelId: barrel.id, sessionVersion: barrel.sessionVersion };
     }
-    const failures = barrel.failedPinAttempts + 1;
-    const lockSec = lockSecondsFor(failures);
-    await prisma.barrel.update({
+    // Atomic increment: the in-process queue above does not span server instances, so a
+    // read-then-write counter could lose failures under parallel guesses on several instances.
+    const { failedPinAttempts: failures } = await prisma.barrel.update({
       where: { id: barrel.id },
-      data: { failedPinAttempts: failures, lockedUntil: lockSec ? new Date(now.getTime() + lockSec * 1000) : null },
+      data: { failedPinAttempts: { increment: 1 } },
+      select: { failedPinAttempts: true },
     });
+    const lockSec = lockSecondsFor(failures);
+    if (lockSec) {
+      const until = new Date(now.getTime() + lockSec * 1000);
+      // Never shorten a longer lock set meanwhile by a concurrent failure.
+      await prisma.barrel.updateMany({ where: { id: barrel.id, OR: [{ lockedUntil: null }, { lockedUntil: { lt: until } }] }, data: { lockedUntil: until } });
+    }
     await audit({ type: "system" }, "barrel.pin_failed", { type: "Barrel", id: barrel.id }, { failures });
     if (lockSec) return { ok: false, locked: true, retryAfterSec: lockSec, message: "Demasiados intentos. Esperá un momento antes de volver a probar." };
     return fail();
@@ -401,8 +423,13 @@ export async function getInventory(barrelId: string) {
   const total = bottling?.bottleCount ?? 0;
   const giftsBy = new Map(grouped.map((g) => [g.assignmentId, g._count._all]));
   const committed = (projectAllocs._sum.allocation ?? 0) + orphanGifts;
+  // Allocation 0 = no personal limit: that owner dedicates from the barrel's bottles
+  // that are not reserved by owners who do have a limit.
+  const reserved = assignments.filter((a) => a.allocation > 0).reduce((n, a) => n + Math.max(0, a.allocation - (giftsBy.get(a.id) ?? 0)), 0);
+  const shared = Math.max(0, total - giftedTotal - reserved);
   return {
     total,
+    estimated: Boolean(bottling?.bottleCountEstimated),
     bottled: Boolean(bottling),
     giftedTotal,
     allocated: projectAllocs._sum.allocation ?? 0,
@@ -417,8 +444,9 @@ export async function getInventory(barrelId: string) {
         canGift: a.canGift,
         canEditStory: a.canEditStory,
         allocation: a.allocation,
+        unlimited: a.allocation === 0,
         gifted,
-        remaining: Math.max(0, a.allocation - gifted),
+        remaining: a.allocation === 0 ? shared : Math.min(Math.max(0, a.allocation - gifted), Math.max(0, total - giftedTotal)),
       };
     }),
   };
@@ -481,7 +509,15 @@ export async function createGift(auth: { barrelId: string; sessionVersion: numbe
       WHERE bo."id" = ${assignment.id} AND bo."endedAt" IS NULL AND bo."canGift" = true
         AND o."status" = 'active'
         AND b."accessRevoked" = false AND b."pinHash" IS NOT NULL AND b."sessionVersion" = ${auth.sessionVersion}
-        AND bo."allocation" > (SELECT COUNT(*) FROM "Gift" g WHERE g."assignmentId" = bo."id" AND g."status" = 'completed')
+        AND (
+          (bo."allocation" > 0 AND bo."allocation" > (SELECT COUNT(*) FROM "Gift" g WHERE g."assignmentId" = bo."id" AND g."status" = 'completed'))
+          OR (bo."allocation" = 0 AND
+            COALESCE((SELECT "bottleCount" FROM "BottlingRecord" WHERE "projectId" = b."projectId" ORDER BY "bottlingDate" DESC, "createdAt" DESC LIMIT 1), 0)
+            - (SELECT COUNT(*) FROM "Gift" WHERE "projectId" = b."projectId" AND "status" = 'completed')
+            - (SELECT COALESCE(SUM(GREATEST(o2."allocation" - (SELECT COUNT(*) FROM "Gift" g2 WHERE g2."assignmentId" = o2."id" AND g2."status" = 'completed'), 0)), 0)
+                 FROM "BarrelOwnership" o2 JOIN "Barrel" b2 ON b2."id" = o2."barrelId"
+                 WHERE b2."projectId" = b."projectId" AND o2."endedAt" IS NULL AND o2."allocation" > 0) > 0)
+        )
         AND COALESCE((SELECT "bottleCount" FROM "BottlingRecord" WHERE "projectId" = b."projectId" ORDER BY "bottlingDate" DESC, "createdAt" DESC LIMIT 1), 0)
             > (SELECT COUNT(*) FROM "Gift" WHERE "projectId" = b."projectId" AND "status" = 'completed')`;
     });

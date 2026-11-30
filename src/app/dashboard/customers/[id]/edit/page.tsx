@@ -6,12 +6,14 @@ import { Card, CardTitle } from "@/components/ui/Card";
 import { Field, Input, Textarea } from "@/components/ui/Field";
 import { Button } from "@/components/ui/Button";
 import { updateCustomer } from "@/lib/actions/customers";
+import { requireStaffSession } from "@/lib/auth-guard";
 
 export default async function EditCustomerPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await requireStaffSession();
   const { id } = await params;
   const customer = await prisma.customer.findUnique({
     where: { id },

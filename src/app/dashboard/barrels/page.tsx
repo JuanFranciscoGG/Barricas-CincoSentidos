@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
+import { listRegionOptions } from "@/lib/regions";
 import { Card } from "@/components/ui/Card";
 import { CopyButton } from "@/components/CopyButton";
-import { getSession } from "@/lib/session";
 import { publicWineUrl } from "@/lib/url";
 import { Field, Input, Select } from "@/components/ui/Field";
 import { Button } from "@/components/ui/Button";
 import { createProject } from "@/lib/actions/projects";
+import { requireStaffSession } from "@/lib/auth-guard";
+import { PinReveal } from "@/components/owners/PinReveal";
 import { PROJECT_STATUS_LABELS, type ProjectStatus } from "@/lib/enums";
 
 /**
@@ -16,14 +18,17 @@ import { PROJECT_STATUS_LABELS, type ProjectStatus } from "@/lib/enums";
  * for what opens on the other end — the PIN screen.
  */
 export default async function BarrelsPage() {
-  const session = await getSession();
-  const isAdmin = session.role === "owner_admin";
-  const [projects, customers] = await Promise.all([
+  const isAdmin = (await requireStaffSession()).role === "owner_admin";
+  const [projects, customers, regions] = await Promise.all([
     prisma.wineProject.findMany({
+      // One row per barrel's CURRENT wine (plus projects without a barrel). Previous
+      // wines are reached from their barrel's page, under "Vinos de esta barrica".
+      where: { OR: [{ barrels: { some: {} } }, { barrelId: null }] },
       include: { customer: true, barrels: { orderBy: { createdAt: "asc" } } },
       orderBy: { createdAt: "desc" },
     }),
     prisma.customer.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }),
+    listRegionOptions(),
   ]);
 
   return (
@@ -63,8 +68,15 @@ export default async function BarrelsPage() {
             <Field label="Añada" htmlFor="vintage">
               <Input id="vintage" name="vintage" type="number" placeholder="2026" />
             </Field>
-            <Field label="Origen" htmlFor="origin">
-              <Input id="origin" name="origin" placeholder="Agrelo, Luján de Cuyo, Mendoza" />
+            <Field label="Región" htmlFor="originKnowledgeKey" hint="Solo las regiones guardadas en Conocimiento.">
+              <Select id="originKnowledgeKey" name="originKnowledgeKey" defaultValue="">
+                <option value="">Sin región por ahora</option>
+                {regions.map((r) => (
+                  <option key={r.key} value={r.key}>
+                    {r.locationLine ? `${r.title} — ${r.locationLine}` : r.title}
+                  </option>
+                ))}
+              </Select>
             </Field>
             <Field label="Número de barrica" htmlFor="barrelNumber">
               <Input id="barrelNumber" name="barrelNumber" placeholder="CS-025" required />
@@ -81,19 +93,21 @@ export default async function BarrelsPage() {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-line text-left text-xs uppercase tracking-wide text-ink-faint">
-                <th className="px-5 py-3 font-medium">Cliente</th>
-                <th className="px-5 py-3 font-medium">Barrica</th>
-                <th className="px-5 py-3 font-medium">URL</th>
-                <th className="px-5 py-3 font-medium">Acciones</th>
+                <th className="px-3 py-3 font-medium">Cliente</th>
+                <th className="px-3 py-3 font-medium">Barrica</th>
+                <th className="px-3 py-3 font-medium">URL</th>
+                {isAdmin && <th className="px-3 py-3 font-medium">PIN</th>}
+                <th className="px-3 py-3 font-medium text-right">Editar</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
               {projects.map((p) => {
                 const barrel = p.barrels[0];
-                const url = publicWineUrl(p.publicToken);
+                // The NFC/QR link belongs to the barrel (same link for every wine made in it).
+                const url = publicWineUrl(barrel?.publicToken ?? p.publicToken);
                 return (
                   <tr key={p.id} className="align-top">
-                    <td className="px-5 py-4">
+                    <td className="px-3 py-4">
                       <Link
                         href={`/dashboard/customers/${p.customerId}`}
                         className="font-medium hover:text-brass-strong"
@@ -104,49 +118,45 @@ export default async function BarrelsPage() {
                         {p.variety} {p.vintage ?? ""} · {PROJECT_STATUS_LABELS[p.status as ProjectStatus]}
                       </span>
                     </td>
-                    <td className="px-5 py-4">
+                    <td className="px-3 py-4">
                       <span className="font-mono text-brass-strong font-semibold">
                         {barrel?.number ?? "—"}
                       </span>
                     </td>
-                    <td className="px-5 py-4 max-w-xs">
-                      <span className="font-mono text-xs text-ink-soft break-all">{url}</span>
-                    </td>
-                    <td className="px-5 py-4">
-                      <div className="flex flex-wrap gap-2">
-                        <CopyButton text={url} label="Copiar URL" />
-                        {barrel && (
-                          <Link
-                            href={`/dashboard/barrels/${barrel.id}`}
-                            className="text-sm text-ink-soft hover:text-brass-strong underline underline-offset-2 self-center"
-                          >
-                            Ver detalles
-                          </Link>
-                        )}
-                        {isAdmin && barrel && (
-                          <Link
-                            href={`/dashboard/barrels/${barrel.id}/pin`}
-                            className="text-sm text-ink-soft hover:text-brass-strong underline underline-offset-2 self-center"
-                          >
-                            Ver PIN
-                          </Link>
-                        )}
-                        <a
-                          href={url}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="text-sm text-ink-soft hover:text-brass-strong underline underline-offset-2 self-center"
-                        >
-                          Abrir vista del cliente
-                        </a>
+                    <td className="px-3 py-4">
+                      <div className="flex items-center gap-2">
+                        <span className="block min-w-0 max-w-[8rem] lg:max-w-[14rem] xl:max-w-[24rem] font-mono text-xs text-ink-soft truncate" title={url}>{url}</span>
+                        <CopyButton text={url} label="Copiar URL" copiedLabel="URL copiada" iconOnly />
                       </div>
+                    </td>
+                    {isAdmin && (
+                      <td className="px-3 py-4 whitespace-nowrap">
+                        {barrel?.pinHash ? (
+                          <PinReveal barrelId={barrel.id} />
+                        ) : barrel ? (
+                          <Link href={`/dashboard/barrels/${barrel.id}/pin`} className="text-xs text-sev-med underline underline-offset-2">
+                            Sin PIN · configurar
+                          </Link>
+                        ) : (
+                          <span className="text-xs text-ink-faint">—</span>
+                        )}
+                      </td>
+                    )}
+                    <td className="px-3 py-4 text-right">
+                      {barrel ? (
+                        <Link href={`/dashboard/barrels/${barrel.id}`}>
+                          <Button variant="secondary" size="sm">Editar</Button>
+                        </Link>
+                      ) : (
+                        <span className="text-xs text-ink-faint">—</span>
+                      )}
                     </td>
                   </tr>
                 );
               })}
               {projects.length === 0 && (
                 <tr>
-                  <td colSpan={4} className="px-5 py-6 text-sm text-ink-faint">
+                  <td colSpan={isAdmin ? 5 : 4} className="px-3 py-6 text-sm text-ink-faint">
                     Todavía no hay barricas cargadas.
                   </td>
                 </tr>

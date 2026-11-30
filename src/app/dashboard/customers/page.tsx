@@ -4,8 +4,10 @@ import { Card, CardTitle } from "@/components/ui/Card";
 import { Field, Input } from "@/components/ui/Field";
 import { Button } from "@/components/ui/Button";
 import { createCustomer } from "@/lib/actions/customers";
+import { requireStaffSession } from "@/lib/auth-guard";
 
 export default async function CustomersPage() {
+  await requireStaffSession();
   const customers = await prisma.customer.findMany({
     include: { _count: { select: { projects: true } } },
     orderBy: { createdAt: "desc" },

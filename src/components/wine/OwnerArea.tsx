@@ -121,7 +121,7 @@ export function OwnerArea({ token, wine }: { token: string; wine: WineFacts }) {
           <>
             <div style={{ marginTop: 28, borderTop: "2px solid rgba(243,235,224,.75)", paddingTop: 14 }} className="grid grid-cols-2">
               <div>
-                <div className="cs-sans" style={{ ...label, color: "rgba(243,235,224,.72)" }}>BOTELLAS DE LA BARRICA</div>
+                <div className="cs-sans" style={{ ...label, color: "rgba(243,235,224,.72)" }}>{owner.inventory.estimated ? "BOTELLAS ESTIMADAS" : "BOTELLAS DE LA BARRICA"}</div>
                 <div style={{ marginTop: 6, fontSize: 40, lineHeight: 1 }}>{owner.inventory.total}</div>
               </div>
               <div>
@@ -136,7 +136,7 @@ export function OwnerArea({ token, wine }: { token: string; wine: WineFacts }) {
                   <div key={g.ownerId} className="flex justify-between gap-4" style={{ padding: "10px 0", borderBottom: "1px solid rgba(243,235,224,.2)" }}>
                     <span style={{ fontSize: 20 }}>{g.name}</span>
                     <span className="cs-sans" style={{ fontSize: 13, color: "rgba(243,235,224,.85)" }}>
-                      {g.remaining} de {g.allocation}
+                      {g.unlimited ? `${g.remaining} disponibles` : `${g.remaining} de ${g.allocation}`}
                     </span>
                   </div>
                 ))}
@@ -451,7 +451,7 @@ function GiftDialog({
                       <span style={{ fontSize: 22 }}>{g.name}</span>
                     </span>
                     <span className="cs-sans" style={{ fontSize: 12, color: "var(--cs-ink-soft)" }}>
-                      {empty ? "sin botellas" : `${g.remaining} de ${g.allocation} disponibles`}
+                      {empty ? "sin botellas" : g.unlimited ? `${g.remaining} disponibles` : `${g.remaining} de ${g.allocation} disponibles`}
                     </span>
                   </button>
                 );
@@ -500,7 +500,7 @@ function GiftDialog({
           <div style={{ marginTop: 20, padding: "16px 18px", background: "var(--cs-cream)", border: "1px solid var(--cs-line-strong)" }}>
             <div className="cs-eyebrow cs-eyebrow--wine">QUÉ SIGNIFICA</div>
             <p style={{ margin: "8px 0 0", fontSize: 16, lineHeight: 1.55, color: "#3e3834" }}>
-              Se descuenta <strong>una</strong> botella de la asignación de <strong>{giver?.name}</strong> ({giver?.remaining} → {(giver?.remaining ?? 1) - 1}) y queda registrada a nombre de {name.trim()}, dedicada por {giver?.name}. Es una dedicatoria digital: no organiza envío ni retiro, y no se puede deshacer desde acá.
+              Se descuenta <strong>una</strong> botella {giver?.unlimited ? "de la barrica" : <>de la asignación de <strong>{giver?.name}</strong></>} ({giver?.remaining} → {(giver?.remaining ?? 1) - 1}) y queda registrada a nombre de {name.trim()}, dedicada por {giver?.name}. Es una dedicatoria digital: no organiza envío ni retiro, y no se puede deshacer desde acá.
             </p>
           </div>
           {error && <p role="alert" className="cs-sans" style={{ margin: "14px 0 0", fontSize: 13, color: "var(--cs-wine)" }}>{error}</p>}

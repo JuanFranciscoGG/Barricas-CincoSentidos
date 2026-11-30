@@ -4,6 +4,8 @@ import { Field, Input, Select, Textarea } from "@/components/ui/Field";
 import { Button } from "@/components/ui/Button";
 import { createBottlingRecord } from "@/lib/actions/bottling";
 import { LABEL_STATUSES, LABEL_STATUS_LABELS, type LabelStatus } from "@/lib/enums";
+import { resolveAdminProduction } from "@/lib/productions";
+import { requireStaffSession } from "@/lib/auth-guard";
 
 function today() {
   const d = new Date();
@@ -13,18 +15,27 @@ function today() {
   return `${y}-${m}-${day}`;
 }
 
-export default async function NewBottlingPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function NewBottlingPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ produccion?: string }>;
+}) {
+  await requireStaffSession();
   const { id: barrelId } = await params;
-  const barrelRow = await prisma.barrel.findUnique({ where: { id: barrelId }, select: { projectId: true } });
-  if (!barrelRow) notFound();
-  const id = barrelRow.projectId;
+  const { produccion } = await searchParams;
+  // Bottling can be recorded for the current wine or, later, for a previous one of THIS barrel.
+  const selected = await resolveAdminProduction(barrelId, produccion);
+  if (!selected) notFound();
+  const id = selected.projectId;
   const project = await prisma.wineProject.findUnique({
     where: { id },
-    include: { customer: true, barrels: true },
+    include: { customer: true },
   });
   if (!project) notFound();
 
-  const barrel = project.barrels.find((b) => b.id === barrelId) ?? project.barrels[0];
+  const barrel = await prisma.barrel.findUnique({ where: { id: barrelId } });
 
   return (
     <div className="max-w-lg mx-auto">
@@ -50,13 +61,18 @@ export default async function NewBottlingPage({ params }: { params: Promise<{ id
               type="number"
               step="0.1"
               inputMode="decimal"
-              defaultValue={barrel?.volumeLiters ?? undefined}
+              defaultValue={project.volumeLiters ?? barrel?.volumeLiters ?? undefined}
             />
           </Field>
           <Field label="Botellas" htmlFor="bottleCount">
             <Input id="bottleCount" name="bottleCount" type="number" inputMode="numeric" />
           </Field>
         </div>
+
+        <label className="flex items-center gap-2 text-sm text-ink-soft -mt-1">
+          <input type="checkbox" name="bottleCountEstimated" className="accent-brass" />
+          La cantidad de botellas es estimada (el cliente la ve como «estimadas»)
+        </label>
 
         <div className="grid grid-cols-2 gap-4">
           <Field label="Formato" htmlFor="bottleFormat">

@@ -1,10 +1,10 @@
 "use server";
 
-import { prisma } from "@/lib/prisma";
 import { getBarrelAccess } from "@/lib/owner-session";
 import { getMomentsFeed } from "@/lib/moments";
 import { getLatestNote } from "@/lib/barrel-notes";
 import { buildBarrelToday, type BarrelTodayData } from "@/lib/barrel-today";
+import { resolveBarrelByToken } from "@/lib/productions";
 
 /**
  * Fresh data for the "Mi barrica hoy" image, read at the moment the visitor
@@ -14,12 +14,9 @@ import { buildBarrelToday, type BarrelTodayData } from "@/lib/barrel-today";
  */
 export async function getBarrelToday(token: string): Promise<{ ok: true; data: BarrelTodayData } | { ok: false; error: string }> {
   try {
-    if (typeof token !== "string" || token.length < 8 || token.length > 64) return { ok: false, error: "No encontramos esta barrica." };
-    const project = await prisma.wineProject.findUnique({
-      where: { publicToken: token },
-      include: { barrels: { orderBy: { createdAt: "asc" }, take: 1 } },
-    });
-    const barrel = project?.barrels[0];
+    // The token names the barrel; the image always describes its CURRENT wine.
+    const barrel = await resolveBarrelByToken(token);
+    const project = barrel?.project;
     if (!project || !barrel) return { ok: false, error: "No encontramos esta barrica." };
     if (!(await getBarrelAccess(barrel.id))) return { ok: false, error: "Tu sesión venció. Ingresá el PIN de nuevo." };
 

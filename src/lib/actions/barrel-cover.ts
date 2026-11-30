@@ -12,9 +12,9 @@ export interface CoverState {
 }
 
 async function refresh(barrelId: string) {
-  const barrel = await prisma.barrel.findUnique({ where: { id: barrelId }, include: { project: true } });
+  const barrel = await prisma.barrel.findUnique({ where: { id: barrelId }, select: { publicToken: true } });
   revalidatePath(`/dashboard/barrels/${barrelId}`, "layout");
-  if (barrel) revalidatePath(`/wine/${barrel.project.publicToken}`);
+  if (barrel) revalidatePath(`/wine/${barrel.publicToken}`);
 }
 
 function fail(e: unknown): CoverState {

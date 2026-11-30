@@ -10,6 +10,7 @@ export function NowPanel({
   progress,
   estimatedMonths,
   bottled,
+  agingEnded = false,
   nextOperation,
   extra,
 }: {
@@ -18,6 +19,8 @@ export function NowPanel({
   progress: number | null;
   estimatedMonths: number | null;
   bottled: boolean;
+  /** The winery recorded that the wine left the barrel (aging over, bottling may still be pending). */
+  agingEnded?: boolean;
   nextOperation: { date: Date; title: string; daysAway: number } | null;
   /** Optional entry point rendered below the milestone (e.g. "Mi barrica hoy"). */
   extra?: React.ReactNode;
@@ -28,7 +31,7 @@ export function NowPanel({
       status: startDate ? `Completada · ${startDate.toLocaleDateString("es-AR", { day: "numeric", month: "short" })}` : "Completada",
       state: "done",
     },
-    { name: "Crianza", status: bottled ? "Completada" : "En curso", state: bottled ? "done" : "now" },
+    { name: "Crianza", status: bottled || agingEnded ? "Completada" : "En curso", state: bottled || agingEnded ? "done" : "now" },
     { name: "Embotellado", status: bottled ? "Completado" : "Pendiente", state: bottled ? "done" : "todo" },
   ];
   const small = { fontSize: 10, letterSpacing: "0.2em", color: "var(--cs-ink-faint)" } as const;

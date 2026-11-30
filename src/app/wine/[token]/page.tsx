@@ -1,6 +1,9 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import { agingDuration, listPreviousProductions, resolveBarrelByToken, type PreviousWine } from "@/lib/productions";
+import { PreviousWinesSection, type PreviousWineView } from "@/components/wine/PreviousWinesSection";
 import { resolveCard, resolveOriginAndVarietyCards, resolveOriginPlace, composeWineLayers, agingBandKeyFor } from "@/lib/knowledge";
+import { agingMonths } from "@/lib/aging";
 import { getMomentsFeed } from "@/lib/moments";
 import { getLatestNote, pickLatest } from "@/lib/barrel-notes";
 import { WineHero } from "@/components/wine/WineHero";
@@ -24,6 +27,33 @@ import { TOAST_LEVEL_LABELS, type ToastLevel } from "@/lib/enums";
 
 export const metadata = { robots: { index: false, follow: false } };
 
+const fmtLongDate = (d: Date) => d.toLocaleDateString("es-AR", { day: "numeric", month: "long", year: "numeric" });
+
+/** Customer-facing card of a previous wine: only fields that actually have a value. */
+function toPreviousWineView(w: PreviousWine): PreviousWineView {
+  const facts: { label: string; value: string | null }[] = [
+    { label: "VIÑEDO", value: w.vineyard },
+    { label: "ORIGEN", value: w.origin },
+    { label: "INICIO DE CRIANZA", value: w.startDate ? fmtLongDate(w.startDate) : null },
+    { label: "FIN DE CRIANZA", value: w.agingEndDate ? fmtLongDate(w.agingEndDate) : null },
+    { label: "CRIANZA", value: agingDuration(w) },
+    { label: "ALCOHOL", value: w.alcohol ? `${String(w.alcohol).replace(".", ",")}%` : null },
+    { label: "VOLUMEN INICIAL", value: w.volumeLiters ? `${String(w.volumeLiters).replace(".", ",")} L` : null },
+    { label: "EMBOTELLADO", value: w.bottlingDate ? fmtLongDate(w.bottlingDate) : null },
+    { label: w.bottleCountEstimated ? "BOTELLAS ESTIMADAS" : "BOTELLAS", value: w.bottleCount ? String(w.bottleCount) : null },
+  ];
+  return {
+    id: w.id,
+    label: w.label,
+    line: w.summary.line,
+    bottled: w.summary.bottled,
+    facts: facts.filter((f): f is { label: string; value: string } => Boolean(f.value)),
+    closingNote: w.closingNote,
+    story: w.story,
+    photos: w.photos.map((p) => ({ src: p.url, caption: p.caption })),
+  };
+}
+
 /**
  * The NFC/QR destination — what actually opens when someone taps the duela.
  * The URL token only says WHICH barrel; it proves nothing. Until the barrel's
@@ -37,20 +67,25 @@ export const metadata = { robots: { index: false, follow: false } };
 export default async function PublicWinePage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
 
-  const project = await prisma.wineProject.findUnique({
-    where: { publicToken: token },
-    include: { barrels: true, story: true, customer: true },
-  });
-  if (!project) notFound();
+  // The token names the BARREL (permanent: the same NFC card across every wine
+  // made in it). Everything below describes its CURRENT wine; earlier wines
+  // only appear in "Mis vinos de la barrica".
+  const barrel = await resolveBarrelByToken(token);
+  if (!barrel) notFound();
+  const project = barrel.project;
 
-  const barrel = project.barrels[0];
-  if (!barrel || !(await getBarrelAccess(barrel.id))) {
-    return <PinGate token={token} cover={resolveCover(barrel?.photoUrl)} configured={Boolean(barrel?.pinHash) && !barrel?.accessRevoked} />;
+  if (!(await getBarrelAccess(barrel.id))) {
+    return <PinGate token={token} cover={resolveCover(barrel.photoUrl)} configured={Boolean(barrel.pinHash) && !barrel.accessRevoked} />;
   }
+  // Aging runs until today while the wine is in the barrel, and stops for good
+  // on the aging end date once the winery records that the wine left it.
+  const agingUntil = project.agingEndDate ?? new Date();
+  const agingEnded = Boolean(project.agingEndDate);
   const daysAging = project.startDate
-    ? Math.floor((new Date().getTime() - project.startDate.getTime()) / 86_400_000)
+    ? Math.floor((agingUntil.getTime() - project.startDate.getTime()) / 86_400_000)
     : null;
-  const monthsAging = daysAging !== null ? Math.floor(daysAging / 30) : 0;
+  // Calendar months, so each stage starts on its monthly anniversary.
+  const monthsAging = agingMonths(project.startDate, agingUntil);
   const estimatedDays = project.estimatedAgingMonths ? project.estimatedAgingMonths * 30 : null;
   const progress = estimatedDays && daysAging ? Math.min(100, Math.round((daysAging / estimatedDays) * 100)) : null;
 
@@ -66,6 +101,7 @@ export default async function PublicWinePage({ params }: { params: Promise<{ tok
     agingCard,
     wineLayers,
     latestNote,
+    previousWines,
   ] = await Promise.all([
     prisma.operation.findMany({
       where: { projectId: project.id, customerVisible: true },
@@ -88,6 +124,8 @@ export default async function PublicWinePage({ params }: { params: Promise<{ tok
       agingBandKey: agingBandKeyFor(monthsAging),
     }),
     barrel ? getLatestNote(barrel.id) : Promise.resolve(null),
+    // Scoped to THIS (unlocked) barrel; its current wine is excluded.
+    listPreviousProductions(barrel.id, project.id),
   ]);
 
   // Per-barrel cover photo; barrels without one keep the approved default.
@@ -117,8 +155,17 @@ export default async function PublicWinePage({ params }: { params: Promise<{ tok
       completed: op.completed,
     });
   }
+  // Every wine starts with the barrel being filled: show it on the aging start
+  // date even when no customer-visible "Llenado" operation was logged.
+  const isFilling = (name: string) => name.trim().toLowerCase() === "llenado";
+  if (project.startDate && !operations.some((op) => isFilling(op.operationType.name))) {
+    evolutionEntries.push({ id: "filling", date: project.startDate, title: "Llenado", note: null, completed: true });
+  }
   for (const m of standaloneMoments) {
     evolutionEntries.push({ id: m.id, date: m.date, title: m.title, note: m.note ?? null, completed: true });
+  }
+  if (project.agingEndDate) {
+    evolutionEntries.push({ id: "aging-end", date: project.agingEndDate, title: "Fin de crianza", note: null, completed: true });
   }
   if (bottling) {
     evolutionEntries.push({
@@ -128,9 +175,11 @@ export default async function PublicWinePage({ params }: { params: Promise<{ tok
       completed: true,
       isBottling: true,
       bottleCount: bottling.bottleCount,
+      bottleCountEstimated: bottling.bottleCountEstimated,
       litersObtained: bottling.litersObtained,
     });
-  } else if (project.startDate && estimatedDays) {
+  } else if (project.startDate && estimatedDays && !agingEnded) {
+    // Estimated bottling only while the wine is still aging — once it left the barrel, no projection is shown.
     const estimated = new Date(project.startDate.getTime() + estimatedDays * 86_400_000);
     evolutionEntries.push({
       id: "bottling-estimate",
@@ -177,7 +226,8 @@ export default async function PublicWinePage({ params }: { params: Promise<{ tok
     hasEvolucion && { id: "evolucion", num: "03", title: "Evolución", meta: `${evolutionEntries.length} hitos` },
     hasDescubri && { id: "descubri", num: "04", title: "Descubrí" },
     hasStory && { id: "historia", num: "05", title: "Su historia" },
-    { id: "regalo", num: "06", title: "Regalar" },
+    previousWines.length > 0 && { id: "vinos", num: "06", title: "Mis vinos", meta: `${previousWines.length}` },
+    { id: "regalo", num: previousWines.length > 0 ? "07" : "06", title: "Regalar" },
   ].filter((c): c is Chapter => Boolean(c));
 
   return (
@@ -192,7 +242,7 @@ export default async function PublicWinePage({ params }: { params: Promise<{ tok
               vintage={project.vintage}
               barrelNumber={barrel?.number ?? null}
               customerName={project.customer?.name ?? null}
-              statusLabel={bottling ? "Embotellado" : "En crianza"}
+              statusLabel={bottling ? "Embotellado" : agingEnded ? "Crianza finalizada" : "En crianza"}
             />
             <NowPanel
               startDate={project.startDate}
@@ -200,6 +250,7 @@ export default async function PublicWinePage({ params }: { params: Promise<{ tok
               progress={progress}
               estimatedMonths={project.estimatedAgingMonths ?? null}
               bottled={Boolean(bottling)}
+              agingEnded={agingEnded}
               extra={barrel ? <BarrelTodayButton token={token} barrelNumber={barrel.number} wineName={project.name} /> : null}
               nextOperation={
                 nextOp
@@ -244,6 +295,8 @@ export default async function PublicWinePage({ params }: { params: Promise<{ tok
         )}
 
         {hasStory && <StorySection text={project.story!.text} />}
+
+        {previousWines.length > 0 && <PreviousWinesSection wines={previousWines.map(toPreviousWineView)} />}
 
         <OwnerArea
           token={token}

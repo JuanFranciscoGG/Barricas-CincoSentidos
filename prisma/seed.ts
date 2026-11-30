@@ -11,6 +11,7 @@ import "dotenv/config";
 import bcrypt from "bcryptjs";
 import { prisma } from "../src/lib/prisma";
 import { DEFAULT_OPERATION_CATALOG } from "../src/lib/operation-catalog";
+import { UCO_REGIONS } from "./knowledge-uco-regions";
 
 const DEMO = process.env.SEED_DEMO === "1";
 const DEMO_PASSWORD = "cincosentidos";
@@ -284,6 +285,10 @@ async function main() {
     ],
   });
 
+  for (const region of UCO_REGIONS) {
+    await upsertEntry({ topicKey: "region", ...region });
+  }
+
   // --- Grapes --------------------------------------------------------------
 
   const malbec = await upsertEntry({
@@ -519,60 +524,102 @@ async function main() {
   });
 
   // --- Aging bands ---------------------------------------------------------
+  // Four educational stages tailored to the private-barrel program (usually
+  // ~12 months, sometimes ~14) — a proposed classification, not a universal
+  // scientific one. Picked by agingBandKeyFor() in src/lib/aging.ts. Wording
+  // stays hedged: the page estimates from elapsed time, it never analyses the
+  // individual barrel, and each wine evolves with its variety, barrel, toast
+  // and previous use.
 
   await upsertEntry({
     topicKey: "aging_band",
-    key: "band-0-9-months",
-    title: "Menos de 9 meses en barrica",
+    key: "band-0-3-months",
+    title: "El comienzo de la transformación",
     teaser:
-      "A esta altura de la crianza, tu vino recién empieza a conocer la madera: la fruta todavía manda y la barrica apenas se insinúa.",
+      "Durante los primeros meses de crianza, tu vino empieza a conocer el roble: conserva gran parte de su fruta y su frescura, mientras la madera comienza, de a poco, a dejar su huella.",
     factChips: [
-      { label: "Qué ocurre", value: "Primeros intercambios de oxígeno a través de la madera" },
-      { label: "Aporte", value: "Taninos todavía firmes, madera apenas presente" },
-      { label: "Por qué se controla", value: "Para decidir el ritmo del resto de la crianza" },
+      { label: "Qué ocurre", value: "La madera cede sus primeros compuestos y el vino recibe el oxígeno que guarda el roble" },
+      { label: "Aporte", value: "Primeros matices de madera; la fruta y el carácter de la variedad todavía mandan" },
+      { label: "Por qué se controla", value: "Suele ser la etapa de intercambio más intenso con la madera" },
     ],
     narrative:
-      "En los primeros meses dentro de la barrica, el vino recién empieza el lento intercambio de oxígeno que define la crianza: los taninos originales de la uva todavía se sienten firmes y la madera apenas asoma. Es una etapa donde se controla seguido, no porque algo esté mal, sino porque estos primeros meses marcan el ritmo de todo lo que sigue.",
+      "Durante los primeros meses de crianza, el vino comienza a interactuar con la madera de roble, y esa interacción suele ser más intensa que en cualquier otro momento: los taninos propios del roble tienden a pasar al vino con mayor rapidez, y en una barrica nueva una parte importante del oxígeno de todo el año llega en este período, en buena medida desde los poros de la propia madera. Pueden empezar a insinuarse notas de vainilla, de madera y de especias, mientras el vino conserva gran parte de su frescura y de su carácter frutal. Cuánto y con qué rapidez depende de cada barrica —su origen, su tostado y si es nueva o ya usada—: lo que empieza acá es una transformación lenta que irá definiendo su personalidad.",
     sources: [
-      { label: "Winemaker's Research Exchange — Micro-oxygenation", url: "https://winemakersresearchexchange.com/learn/micro-oxygenation/" },
+      { label: "Chira & Teissedre (2013), Food Chemistry 140 — extracción de elagitaninos y volátiles del roble", url: "https://doi.org/10.1016/j.foodchem.2013.02.049" },
+      { label: "Junqua, Zeng & Pons (2021), OENO One 55(3) — transferencia de oxígeno en barricas de roble", url: "https://doi.org/10.20870/oeno-one.2021.55.3.4692" },
+      { label: "Michel et al. (2016), Food Chemistry 204 — oxígeno y elagitaninos en barricas de roble francés", url: "https://doi.org/10.1016/j.foodchem.2016.02.129" },
+      { label: "Obreque-Slier et al. (2023), IJFST 58 — fenoles de seis variedades (incl. Malbec) en barrica", url: "https://doi.org/10.1111/ijfs.16411" },
     ],
   });
 
   await upsertEntry({
     topicKey: "aging_band",
-    key: "band-9-15-months",
-    title: "9 a 15 meses en barrica",
+    key: "band-3-6-months",
+    title: "Desarrollo de carácter",
     teaser:
-      "A esta altura de la crianza, la lenta entrada de oxígeno a través de la madera ya redondeó los taninos y sumó las primeras capas de complejidad.",
+      "En esta etapa de la crianza, los aportes del roble empiezan a combinarse con la fruta de tu vino y a sumar nuevos matices a su carácter.",
     factChips: [
-      { label: "Qué ocurre", value: "Micro-oxigenación lenta a través de la madera" },
-      { label: "Aporte de la barrica", value: "Estructura, taninos más redondos, complejidad" },
-      { label: "Por qué se controla", value: "Cada barrica evoluciona distinto" },
+      { label: "Qué ocurre", value: "Los aromas de la madera siguen sumándose y el color comienza a unirse a los taninos" },
+      { label: "Aporte", value: "Matices tostados y especiados junto a la fruta; una textura que se va transformando" },
+      { label: "Por qué se controla", value: "Cada barrica marca un ritmo distinto" },
     ],
     narrative:
-      "La madera de la barrica no es un contenedor cerrado: deja pasar oxígeno de a poco, y ese goteo lentísimo es lo que suaviza los taninos y añade las capas de aroma que un tanque de acero no puede dar. Nueve a quince meses es el rango en el que esa transformación suele asentarse — ni tan poco que quede verde, ni tan largo que la madera tape la fruta. Por eso se prueba de tanto en tanto: no hay una fecha fija, hay una barrica que hay que escuchar.",
+      "Pasados los primeros meses, el oxígeno entra en el vino de forma más lenta y constante, y el vino continúa desarrollando su complejidad. Los aromas que aporta el roble —notas que recuerdan a la vainilla, al coco, al clavo de olor o al tostado— tienden a seguir aumentando con el tiempo y comienzan a convivir con los aromas frutales propios de la variedad. Al mismo tiempo, parte de los pigmentos que dan color al vino se van uniendo progresivamente a sus taninos, un cambio lento que puede favorecer un color más estable y una textura cada vez más armoniosa. Es una etapa de construcción: el carácter del vino se va definiendo, pero todavía está en pleno desarrollo.",
     sources: [
-      { label: "Winemaker's Research Exchange — Micro-oxygenation", url: "https://winemakersresearchexchange.com/learn/micro-oxygenation/" },
+      { label: "Chira & Teissedre (2013), Food Chemistry 140 — volátiles del roble aumentan con el tiempo", url: "https://doi.org/10.1016/j.foodchem.2013.02.049" },
+      { label: "González-Centeno, Chira & Teissedre (2016), Food Chemistry 210 — elagitaninos y aromas en 12 meses de barrica", url: "https://doi.org/10.1016/j.foodchem.2016.04.139" },
+      { label: "Junqua, Zeng & Pons (2021), OENO One 55(3) — ingreso de oxígeno tras los primeros meses", url: "https://doi.org/10.20870/oeno-one.2021.55.3.4692" },
+      { label: "Zoecklein, Virginia Tech — Barrels: oxidación controlada y estabilidad del color", url: "https://enology.fst.vt.edu/downloads/wm_issues/Barrels/Barrels%20-%20Section%201.pdf" },
     ],
   });
 
   await upsertEntry({
     topicKey: "aging_band",
-    key: "band-15-plus-months",
-    title: "Más de 15 meses en barrica",
+    key: "band-6-10-months",
+    title: "Integración y equilibrio",
     teaser:
-      "Con más de 15 meses en barrica, la madera ya está integrada casi del todo: lo que sigue de acá en más es paciencia, no más madera.",
+      "A esta altura de la crianza, la fruta de tu vino y los aportes del roble tienden a encontrarse en una expresión más armoniosa.",
     factChips: [
-      { label: "Qué ocurre", value: "La barrica ya dio la mayor parte de lo que puede dar" },
-      { label: "Aporte", value: "Integración total, textura más suave" },
-      { label: "A tener en cuenta", value: "Pasado cierto punto, más tiempo no siempre suma" },
+      { label: "Qué ocurre", value: "El aporte de la madera se vuelve más gradual y sus aromas se integran con la fruta" },
+      { label: "Aporte", value: "Una textura que puede volverse más redonda y una mayor profundidad aromática" },
+      { label: "Por qué se controla", value: "Para seguir el equilibrio entre fruta y madera" },
     ],
     narrative:
-      "Pasados los 15 meses, una barrica ya entregó buena parte de lo que tiene para dar: la madera está integrada, los taninos se sintieron más suaves y lo que sigue pasa más por la paciencia que por la madera en sí misma. Las barricas también pierden capacidad de aportar sabor nuevo con cada uso — después de unos años se vuelven 'neutras' y siguen siendo útiles solo para el intercambio lento de oxígeno, no para sumar más carácter de roble. Por eso, a esta altura, más tiempo no siempre es mejor: depende de la barrica puntual y de hacia dónde se quiere llevar el vino.",
+      "Entre el sexto y el décimo mes, la crianza suele entrar en una etapa de integración: las características propias de la variedad y los aportes de la madera tienden a alcanzar una mayor armonía. El oxígeno que sigue entrando lentamente a través del roble favorece la unión entre los pigmentos y los taninos del vino, un proceso que contribuye a estabilizar el color y que puede reducir la sensación de aspereza en boca. Así, el vino puede desarrollar una textura más redonda, una mayor profundidad aromática y una expresión más equilibrada, aunque el ritmo de esa integración depende de la variedad, de la madera, de su tostado y de si la barrica es nueva o ya usada.",
     sources: [
-      { label: "Samsara Wine — New oak barrels vs. neutral oak barrels", url: "https://www.samsarawine.com/new-oak-barrels-vs-neutral-oak-barrels/" },
-      { label: "Westgarth Wines — Oak and barrel maturation", url: "https://westgarthwines.com/blogs/news/oak-and-barrel-maturation-new-vs-old-barrels" },
+      { label: "Zoecklein, Virginia Tech — Barrels: oxidación controlada, menor astringencia y color más estable", url: "https://enology.fst.vt.edu/downloads/wm_issues/Barrels/Barrels%20-%20Section%201.pdf" },
+      { label: "Giuffrida de Esteban, tesis doctoral UNCuyo — Malbec de Mendoza en barricas nuevas y usadas (6, 12 y 18 meses)", url: "https://bdigital.uncu.edu.ar/21719" },
+      { label: "Obreque-Slier et al. (2023), IJFST 58 — evolución de antocianos y color en 12 meses de barrica", url: "https://doi.org/10.1111/ijfs.16411" },
+      { label: "García-Estévez et al. (2017), AJGWR — tipo de barrica (francés/americano, nueva/segundo uso) y elagitaninos", url: "https://doi.org/10.1111/ajgw.12292" },
     ],
+  });
+
+  await upsertEntry({
+    topicKey: "aging_band",
+    key: "band-10-plus-months",
+    title: "Maduración y refinamiento",
+    teaser:
+      "Tu vino transita una etapa avanzada de crianza, en la que se busca consolidar el equilibrio entre su fruta, la madera, su estructura y su textura.",
+    factChips: [
+      { label: "Qué ocurre", value: "Se consolidan el perfil aromático, la estructura y la textura" },
+      { label: "Aporte", value: "Roble cada vez más integrado con la identidad de la variedad" },
+      { label: "A tener en cuenta", value: "Más tiempo en barrica no significa necesariamente un vino mejor" },
+    ],
+    narrative:
+      "En esta etapa avanzada de crianza se busca consolidar el equilibrio entre estructura, aromas y textura. Con el paso de los meses, los aromas del roble tienden a ganar presencia mientras los aromas frutales más frescos van disminuyendo, y los taninos y el color siguen evolucionando lentamente; por eso, más tiempo en barrica no significa necesariamente un vino mejor. El equipo enológico prueba y evalúa la evolución del vino para determinar el momento oportuno de finalizar la crianza, una decisión que depende de la variedad, de la barrica y del estilo que se busca, y no de una cantidad fija de meses.",
+    sources: [
+      { label: "González-Centeno, Chira & Teissedre (2016), Food Chemistry 210 — aromas de madera suben y frutales bajan en 12 meses", url: "https://doi.org/10.1016/j.foodchem.2016.04.139" },
+      { label: "Obreque-Slier et al. (2023), IJFST 58 — respuestas fenólicas distintas según la variedad", url: "https://doi.org/10.1111/ijfs.16411" },
+      { label: "Giuffrida de Esteban, tesis doctoral UNCuyo — Malbec de Mendoza, barricas nuevas y usadas", url: "https://bdigital.uncu.edu.ar/21719" },
+      { label: "García-Estévez et al. (2017), AJGWR — efecto del tipo de barrica en el perfil de elagitaninos", url: "https://doi.org/10.1111/ajgw.12292" },
+    ],
+  });
+
+  // The previous three bands (0–9, 9–15, 15+ months) are no longer selected;
+  // archived rather than deleted so nothing is lost.
+  await prisma.knowledgeEntry.updateMany({
+    where: { key: { in: ["band-0-9-months", "band-9-15-months", "band-15-plus-months"] } },
+    data: { status: "archived" },
   });
 
   // --- Curated grape × place pairings --------------------------------------
@@ -618,7 +665,7 @@ async function main() {
 
   // ---------------------------------------------------------------------
   // Customer + wine project — no login for the customer: their access is the
-  // project's publicToken (the /wine/[token] URL), not an account.
+  // barrel's publicToken (the /wine/[token] URL), not an account.
   // ---------------------------------------------------------------------
   const customer = await prisma.customer.upsert({
     where: { email: "cliente.demo@example.com" },
@@ -691,6 +738,8 @@ async function main() {
     update: {},
     create: {
       projectId: project.id,
+      // The demo link (/wine/demo-cs024) belongs to the barrel, like every NFC/QR link.
+      publicToken: "demo-cs024",
       number: "CS-024",
       type: "Barrica bordelesa 225L",
       brand: "Tonelería Nadalié",
@@ -703,6 +752,8 @@ async function main() {
       toastLevelKnowledgeKey: mediumToast.key,
     },
   });
+  // Link the demo wine to its barrel (its production history), once.
+  await prisma.wineProject.updateMany({ where: { id: project.id, barrelId: null }, data: { barrelId: barrel.id } });
 
   // ---------------------------------------------------------------------
   // Operation history — a mix of completed operations and one future task,
@@ -839,7 +890,7 @@ async function main() {
 
   console.log("Seed complete.");
   console.log(`Staff login: admin.demo@example.com / ${DEMO_PASSWORD}`);
-  console.log(`Public barrel URL: /wine/${project.publicToken}`);
+  console.log(`Public barrel URL: /wine/${barrel.publicToken}`);
 }
 
 main()
