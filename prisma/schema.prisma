@@ -292,6 +292,9 @@ model BottlingRecord {
   bottlingDate    DateTime
   litersObtained  Float?
   bottleCount     Int?
+  // The bottle count is the winery's estimate, not the final figure: the
+  // customer sees it labelled as "estimadas".
+  bottleCountEstimated Boolean @default(false)
   bottleFormat    String  @default("750ml")
   labelStatus     String  @default("undecided") // undecided | standard | personalized | in_progress
   photoUrl        String?

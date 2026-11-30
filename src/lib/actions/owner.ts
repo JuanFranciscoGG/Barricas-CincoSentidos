@@ -21,7 +21,7 @@ export interface OwnerPanel {
   barrelNumber: string;
   canEditStory: boolean;
   canGift: boolean;
-  inventory: { total: number; giftedTotal: number; unallocated: number; bottled: boolean };
+  inventory: { total: number; estimated: boolean; giftedTotal: number; unallocated: number; bottled: boolean };
   /** Owners selectable as giver (active assignment, gifting allowed). */
   givers: { ownerId: string; name: string; allocation: number; unlimited: boolean; gifted: number; remaining: number }[];
   story: { text: string; visible: boolean };
@@ -61,7 +61,7 @@ export async function getOwnerStatus(token: string): Promise<OwnerStatus> {
     barrelNumber: barrel.number,
     canEditStory: access.assignments.some((a) => a.canEditStory),
     canGift: access.assignments.some((a) => a.canGift),
-    inventory: { total: inventory.total, giftedTotal: inventory.giftedTotal, unallocated: inventory.unallocated, bottled: inventory.bottled },
+    inventory: { total: inventory.total, estimated: inventory.estimated, giftedTotal: inventory.giftedTotal, unallocated: inventory.unallocated, bottled: inventory.bottled },
     givers: inventory.owners
       .filter((o) => o.ownerActive && o.canGift)
       .map((o) => ({ ownerId: o.ownerId, name: o.name, allocation: o.allocation, unlimited: o.unlimited, gifted: o.gifted, remaining: o.remaining })),

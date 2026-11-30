@@ -77,8 +77,9 @@ export function wineLabel(p: { variety: string; vintage: number | null }) {
 const monthYear = (d: Date) => d.toLocaleDateString("es-AR", { month: "long", year: "numeric" });
 
 /** The two short lines under each previous wine; only real data, empty parts are left out. */
-export function previousWineSummary(p: AgingDates & { bottlingDate: Date | null; bottleCount: number | null }) {
-  const parts = [agingDurationLabel(p), p.bottleCount ? plural(p.bottleCount, "botella", "botellas") : null].filter(Boolean);
+export function previousWineSummary(p: AgingDates & { bottlingDate: Date | null; bottleCount: number | null; bottleCountEstimated?: boolean }) {
+  const bottles = p.bottleCount ? `${plural(p.bottleCount, "botella", "botellas")}${p.bottleCountEstimated ? (p.bottleCount === 1 ? " estimada" : " estimadas") : ""}` : null;
+  const parts = [agingDurationLabel(p), bottles].filter(Boolean);
   return {
     line: parts.length ? parts.join(" · ") : null,
     bottled: p.bottlingDate ? `Embotellado en ${monthYear(p.bottlingDate)}` : null,
@@ -137,6 +138,7 @@ export interface PreviousWine {
   duration: string | null;
   bottlingDate: Date | null;
   bottleCount: number | null;
+  bottleCountEstimated: boolean;
   closingNote: string | null;
   story: string | null;
   photos: { url: string; caption: string | null }[];
@@ -168,7 +170,7 @@ export async function listPreviousProductions(barrelId: string, currentProjectId
       bottling: {
         orderBy: [{ bottlingDate: "desc" }, { createdAt: "desc" }],
         take: 1,
-        select: { bottlingDate: true, bottleCount: true },
+        select: { bottlingDate: true, bottleCount: true, bottleCountEstimated: true },
       },
       media: {
         where: { customerVisible: true, type: "photo" },
@@ -182,6 +184,7 @@ export async function listPreviousProductions(barrelId: string, currentProjectId
     const b = p.bottling[0] ?? null;
     const bottlingDate = b?.bottlingDate ?? null;
     const bottleCount = b?.bottleCount ?? null;
+    const bottleCountEstimated = b?.bottleCountEstimated ?? false;
     return {
       id: p.id,
       label: wineLabel(p),
@@ -196,10 +199,11 @@ export async function listPreviousProductions(barrelId: string, currentProjectId
       duration: agingDurationLabel(p),
       bottlingDate,
       bottleCount,
+      bottleCountEstimated,
       closingNote: p.closingNote,
       story: p.story?.visible && p.story.text.trim() ? p.story.text : null,
       photos: p.media,
-      summary: previousWineSummary({ ...p, bottlingDate, bottleCount }),
+      summary: previousWineSummary({ ...p, bottlingDate, bottleCount, bottleCountEstimated }),
     };
   });
 }

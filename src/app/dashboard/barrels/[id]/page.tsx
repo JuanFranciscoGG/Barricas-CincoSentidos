@@ -13,6 +13,9 @@ import { publicWineUrl } from "@/lib/url";
 import { barrelPath, productionPath } from "@/lib/admin-routes";
 import { listBarrelProductions, resolveAdminProduction, wineLabel } from "@/lib/productions";
 import { getSession } from "@/lib/session";
+import { BottlingEditForm } from "@/components/project/BottlingEditForm";
+import { updateBottlingRecordAction } from "@/lib/actions/bottling";
+import { toDateInputValue } from "@/lib/dates";
 import { getInventory } from "@/lib/owners/service";
 import { barrelPinBadge } from "@/app/dashboard/owners/status";
 
@@ -52,10 +55,12 @@ export default async function BarrelDetailPage({
         orderBy: { date: "desc" },
       },
       story: true,
+      bottling: { orderBy: [{ bottlingDate: "desc" }, { createdAt: "desc" }], take: 1 },
     },
   });
 
   if (!project) notFound();
+  const latestBottling = project.bottling[0] ?? null;
 
   const barrel = await prisma.barrel.findUniqueOrThrow({ where: { id: barrelId } });
   const productions = await listBarrelProductions(barrelId);
@@ -258,6 +263,23 @@ export default async function BarrelDetailPage({
             </Button>
           </form>
         </Card>
+
+        {latestBottling && (
+          <Card>
+            <CardTitle>Embotellado</CardTitle>
+            <div className="mt-3">
+              <BottlingEditForm
+                action={updateBottlingRecordAction.bind(null, latestBottling.id)}
+                values={{
+                  bottlingDate: toDateInputValue(latestBottling.bottlingDate),
+                  bottleCount: latestBottling.bottleCount?.toString() ?? "",
+                  litersObtained: latestBottling.litersObtained?.toString() ?? "",
+                  bottleCountEstimated: latestBottling.bottleCountEstimated,
+                }}
+              />
+            </div>
+          </Card>
+        )}
 
         <Card>
           <CardTitle>Etapas</CardTitle>

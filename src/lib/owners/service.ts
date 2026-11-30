@@ -422,6 +422,7 @@ export async function getInventory(barrelId: string) {
   const shared = Math.max(0, total - giftedTotal - reserved);
   return {
     total,
+    estimated: Boolean(bottling?.bottleCountEstimated),
     bottled: Boolean(bottling),
     giftedTotal,
     allocated: projectAllocs._sum.allocation ?? 0,

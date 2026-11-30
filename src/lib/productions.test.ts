@@ -115,6 +115,8 @@ describe("pure aging helpers", () => {
     assert.match(full.bottled ?? "", /^Embotellado en abril de 2026$/);
     const empty = prod.previousWineSummary({ startDate: null, agingEndDate: null, bottlingDate: null, bottleCount: null });
     assert.deepEqual(empty, { line: null, bottled: null });
+    const est = prod.previousWineSummary({ startDate: null, agingEndDate: null, bottlingDate: null, bottleCount: 280, bottleCountEstimated: true });
+    assert.equal(est.line, "280 botellas estimadas");
     assert.equal(prod.wineLabel({ variety: "Malbec", vintage: 2025 }), "Malbec 2025");
     assert.equal(prod.wineLabel({ variety: "Malbec", vintage: null }), "Malbec");
   });

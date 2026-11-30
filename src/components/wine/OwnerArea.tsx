@@ -121,7 +121,7 @@ export function OwnerArea({ token, wine }: { token: string; wine: WineFacts }) {
           <>
             <div style={{ marginTop: 28, borderTop: "2px solid rgba(243,235,224,.75)", paddingTop: 14 }} className="grid grid-cols-2">
               <div>
-                <div className="cs-sans" style={{ ...label, color: "rgba(243,235,224,.72)" }}>BOTELLAS DE LA BARRICA</div>
+                <div className="cs-sans" style={{ ...label, color: "rgba(243,235,224,.72)" }}>{owner.inventory.estimated ? "BOTELLAS ESTIMADAS" : "BOTELLAS DE LA BARRICA"}</div>
                 <div style={{ marginTop: 6, fontSize: 40, lineHeight: 1 }}>{owner.inventory.total}</div>
               </div>
               <div>

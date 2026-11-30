@@ -67,6 +67,11 @@ export default async function NewBottlingPage({
           </Field>
         </div>
 
+        <label className="flex items-center gap-2 text-sm text-ink-soft -mt-1">
+          <input type="checkbox" name="bottleCountEstimated" className="accent-brass" />
+          La cantidad de botellas es estimada (el cliente la ve como «estimadas»)
+        </label>
+
         <div className="grid grid-cols-2 gap-4">
           <Field label="Formato" htmlFor="bottleFormat">
             <Input id="bottleFormat" name="bottleFormat" defaultValue="750ml" />

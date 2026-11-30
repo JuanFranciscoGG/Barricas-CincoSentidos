@@ -40,7 +40,7 @@ function toPreviousWineView(w: PreviousWine): PreviousWineView {
     { label: "ALCOHOL", value: w.alcohol ? `${String(w.alcohol).replace(".", ",")}%` : null },
     { label: "VOLUMEN INICIAL", value: w.volumeLiters ? `${String(w.volumeLiters).replace(".", ",")} L` : null },
     { label: "EMBOTELLADO", value: w.bottlingDate ? fmtLongDate(w.bottlingDate) : null },
-    { label: "BOTELLAS", value: w.bottleCount ? String(w.bottleCount) : null },
+    { label: w.bottleCountEstimated ? "BOTELLAS ESTIMADAS" : "BOTELLAS", value: w.bottleCount ? String(w.bottleCount) : null },
   ];
   return {
     id: w.id,
@@ -175,6 +175,7 @@ export default async function PublicWinePage({ params }: { params: Promise<{ tok
       completed: true,
       isBottling: true,
       bottleCount: bottling.bottleCount,
+      bottleCountEstimated: bottling.bottleCountEstimated,
       litersObtained: bottling.litersObtained,
     });
   } else if (project.startDate && estimatedDays && !agingEnded) {
