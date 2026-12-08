@@ -3,24 +3,13 @@
 import { deleteCustomer } from "@/lib/actions/customers";
 import { Button } from "@/components/ui/Button";
 
-export function DeleteCustomerButton({
-  id,
-  name,
-  projectCount,
-}: {
-  id: string;
-  name: string;
-  projectCount: number;
-}) {
-  const extra =
-    projectCount > 0
-      ? ` Se eliminarán también sus ${projectCount} ${projectCount === 1 ? "proyecto" : "proyectos"} con todos sus registros.`
-      : "";
+/** Shown only to Dirección, and only for a customer without wines (see lib/customer-delete.ts). */
+export function DeleteCustomerButton({ id, name }: { id: string; name: string }) {
   return (
     <form
       action={deleteCustomer}
       onSubmit={(e) => {
-        if (!confirm(`¿Eliminar definitivamente a "${name}"?${extra} Esta acción no se puede deshacer.`)) {
+        if (!confirm(`¿Eliminar definitivamente a "${name}"? Esta acción no se puede deshacer.`)) {
           e.preventDefault();
         }
       }}

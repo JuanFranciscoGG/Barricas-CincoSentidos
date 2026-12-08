@@ -7,14 +7,18 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --import tsx --test src/lib/aging.test.ts src/lib/owners/service.test.ts src/lib/barrel-cover.test.ts src/lib/project-edit.test.ts src/lib/barrel-notes.test.ts src/lib/barrel-today.test.ts src/lib/operation-catalog.test.ts src/lib/upload-access.test.ts src/lib/prompt.test.ts src/lib/productions.test.ts src/lib/productions-migration.test.ts src/lib/pin-reveal.test.ts src/lib/owners-unlimited.test.ts",
+    "test": "node --import tsx --test --test-concurrency=4 src/lib/aging.test.ts src/lib/test-db.test.ts src/lib/owners/service.test.ts src/lib/barrel-cover.test.ts src/lib/project-edit.test.ts src/lib/barrel-notes.test.ts src/lib/barrel-today.test.ts src/lib/operation-catalog.test.ts src/lib/upload-access.test.ts src/lib/prompt.test.ts src/lib/productions.test.ts src/lib/productions-migration.test.ts src/lib/pin-reveal.test.ts src/lib/owners-unlimited.test.ts src/lib/finance/compute.test.ts src/lib/barrel-library/match.test.ts src/lib/barrel-library/library.test.ts src/lib/finance/rules.test.ts src/lib/finance/service.test.ts src/lib/finance/xlsx.test.ts src/lib/finance/concurrency.test.ts src/lib/audit-2026-12.test.ts src/lib/customer-delete.test.ts",
+    "test:cleanup": "tsx scripts/test-db-cleanup.ts",
     "postinstall": "prisma generate",
     "db:migrate": "prisma migrate deploy",
     "db:admins": "tsx prisma/set-admins.ts",
     "db:storage": "tsx prisma/setup-storage.ts",
     "db:seed": "tsx prisma/seed.ts",
     "db:setup": "prisma migrate deploy && tsx prisma/set-admins.ts && tsx prisma/setup-storage.ts && tsx prisma/seed.ts",
-    "db:users": "tsx prisma/users.ts"
+    "db:users": "tsx prisma/users.ts",
+    "db:library": "tsx prisma/barrel-library.ts",
+    "db:finance": "tsx prisma/finance-catalog.ts",
+    "check": "tsc --noEmit -p . && eslint && npm test && npm audit --omit=dev --audit-level=critical && next build"
   },
   "dependencies": {
     "@prisma/adapter-pg": "7.10.0",

@@ -69,3 +69,7 @@ skills-lock.json
 
 # the template must be committed
 !.env.example
+
+# audit E2E fixture (synthetic test PIN / tokens, local only)
+scripts/audit/.e2e-fixture.json
+scripts/audit/.e2e-oldhash

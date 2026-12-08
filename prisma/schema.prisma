@@ -17,21 +17,21 @@ datasource db {
 // ---------------------------------------------------------------------------
 
 model User {
-  id           String   @id @default(cuid())
-  email        String   @unique
+  id           String    @id @default(cuid())
+  email        String    @unique
   passwordHash String
   name         String
   role         String // owner_admin | enologo | comercial | customer
   customerId   String? // set when role = customer
   customer     Customer? @relation(fields: [customerId], references: [id])
-  createdAt    DateTime @default(now())
+  createdAt    DateTime  @default(now())
 
-  createdOperations Operation[]        @relation("OperationCreatedBy")
-  createdMedia      MediaItem[]        @relation("MediaUploadedBy")
-  createdMessages   CustomerMessage[]  @relation("MessageSentBy")
-  createdCustomers  Customer[]         @relation("CustomerCreatedBy")
-  createdProjects   WineProject[]      @relation("ProjectCreatedBy")
-  knowledgeEntries  KnowledgeEntry[]   @relation("KnowledgeAuthoredBy")
+  createdOperations Operation[]       @relation("OperationCreatedBy")
+  createdMedia      MediaItem[]       @relation("MediaUploadedBy")
+  createdMessages   CustomerMessage[] @relation("MessageSentBy")
+  createdCustomers  Customer[]        @relation("CustomerCreatedBy")
+  createdProjects   WineProject[]     @relation("ProjectCreatedBy")
+  knowledgeEntries  KnowledgeEntry[]  @relation("KnowledgeAuthoredBy")
 }
 
 // ---------------------------------------------------------------------------
@@ -48,7 +48,7 @@ model Customer {
   createdAt DateTime @default(now())
 
   createdById String?
-  createdBy   User?    @relation("CustomerCreatedBy", fields: [createdById], references: [id])
+  createdBy   User?   @relation("CustomerCreatedBy", fields: [createdById], references: [id])
 
   users    User[]
   projects WineProject[]
@@ -59,17 +59,17 @@ model WineProject {
   customerId String
   customer   Customer @relation(fields: [customerId], references: [id])
 
-  name       String
-  variety    String
-  vintage    Int?
-  vineyard   String?
-  origin     String? // free-text display line, e.g. "Agrelo, Luján de Cuyo, Mendoza, Argentina"
-  volumeLiters Float?
-  alcohol      Float?
-  startDate    DateTime?
+  name                 String
+  variety              String
+  vintage              Int?
+  vineyard             String?
+  origin               String? // free-text display line, e.g. "Agrelo, Luján de Cuyo, Mendoza, Argentina"
+  volumeLiters         Float?
+  alcohol              Float?
+  startDate            DateTime?
   estimatedAgingMonths Int?
-  status       String   @default("planning") // planning | aging | bottled | delivered
-  storyVisible Boolean  @default(false)
+  status               String    @default("planning") // planning | aging | bottled | delivered
+  storyVisible         Boolean   @default(false)
 
   // Knowledge Layer resolution keys (see KnowledgeEntry) — optional, set when a
   // curated entry exists for this project's origin / variety.
@@ -101,25 +101,26 @@ model WineProject {
   publicToken String @unique @default(cuid())
 
   createdById String?
-  createdBy   User?    @relation("ProjectCreatedBy", fields: [createdById], references: [id])
+  createdBy   User?   @relation("ProjectCreatedBy", fields: [createdById], references: [id])
 
   // Barrels whose CURRENT wine is this project (Barrel.projectId).
-  barrels    Barrel[] @relation("BarrelCurrentProduction")
-  stages     ProjectStage[]
-  operations Operation[]
-  media      MediaItem[]
-  bottling   BottlingRecord[]
-  notifications    Notification[]
-  messages         CustomerMessage[]
-  story            CustomerStory?
-  gifts            Gift[]
-  storyRevisions   StoryRevision[]
+  barrels        Barrel[]          @relation("BarrelCurrentProduction")
+  stages         ProjectStage[]
+  operations     Operation[]
+  media          MediaItem[]
+  bottling       BottlingRecord[]
+  notifications  Notification[]
+  messages       CustomerMessage[]
+  story          CustomerStory?
+  gifts          Gift[]
+  storyRevisions StoryRevision[]
+  finCharges     FinCharge[]
 
   @@index([barrelId])
 }
 
 model Barrel {
-  id        String @id @default(cuid())
+  id        String      @id @default(cuid())
   // The wine CURRENTLY associated with this barrel (its active production, or
   // the most recent one while the barrel waits for the next wine). Exactly one
   // per barrel by construction; moved only by startNewProduction().
@@ -134,14 +135,14 @@ model Barrel {
   // it. Never the internal cuid, so it can be printed on a physical duela.
   publicToken String @unique @default(cuid())
 
-  number       String  @unique // physical barrel id, e.g. "CS-024"
+  number       String   @unique // physical barrel id, e.g. "CS-024"
   type         String? // e.g. "Barrica bordelesa 225L"
   brand        String?
   origin       String? // cooper / forest origin, free text
   toastLevel   String? // light | medium | medium_plus | heavy
   volumeLiters Float?
   contents     String?
-  status       String  @default("filled") // filled | empty | retired
+  status       String   @default("filled") // filled | empty | retired
   photoUrl     String?
   notes        String?
   createdAt    DateTime @default(now())
@@ -150,11 +151,30 @@ model Barrel {
   oakOriginKnowledgeKey  String?
   toastLevelKnowledgeKey String?
 
-  operations Operation[]
-  ownerships BarrelOwnership[]
-  gifts      Gift[]
-  pinTokens  BarrelPinToken[]
-  latestNotes BarrelNote[]
+  // Barrel library link ("Conocé tu barrica"). `inventoryName` is the winery's
+  // own designation exactly as written in the inventory (e.g. "SM PREMIUN 19");
+  // the matcher never rewrites it. The year parsed from it is only a candidate
+  // until staff confirm it (customers see confirmed years only).
+  inventoryName            String?
+  manufactureYear          Int?
+  manufactureYearConfirmed Boolean             @default(false)
+  cooperageId              String?
+  cooperage                Cooperage?          @relation(fields: [cooperageId], references: [id])
+  barrelModelId            String?
+  barrelModel              BarrelModel?        @relation(fields: [barrelModelId], references: [id])
+  barrelVariantId          String?
+  barrelVariant            BarrelModelVariant? @relation(fields: [barrelVariantId], references: [id])
+  identificationStatus     String              @default("unidentified") // verified | partial | pending | unidentified
+  identificationSource     String? // auto | manual: automatic runs never override "manual"
+  identificationNote       String? // internal only, never shown to customers
+
+  operations          Operation[]
+  ownerships          BarrelOwnership[]
+  gifts               Gift[]
+  pinTokens           BarrelPinToken[]
+  latestNotes         BarrelNote[]
+  finCharges          FinCharge[]
+  finResponsibilities FinResponsibility[]
 
   // One PIN per barrel, shared by every owner assigned to it. Verified only
   // against the bcrypt hash. It proves access to the barrel, NOT who the person is.
@@ -174,15 +194,15 @@ model Barrel {
 }
 
 model ProjectStage {
-  id        String   @id @default(cuid())
+  id        String      @id @default(cuid())
   projectId String
   project   WineProject @relation(fields: [projectId], references: [id])
 
   name        String
-  sortOrder   Int      @default(0)
+  sortOrder   Int       @default(0)
   startedAt   DateTime?
   completedAt DateTime?
-  createdAt   DateTime @default(now())
+  createdAt   DateTime  @default(now())
 
   operations Operation[]
 }
@@ -192,9 +212,9 @@ model ProjectStage {
 // ---------------------------------------------------------------------------
 
 model OperationType {
-  id                     String  @id @default(cuid())
-  name                   String  @unique // e.g. "Trasiego", "Control organoléptico"
-  defaultCustomerVisible Boolean @default(false)
+  id                     String   @id @default(cuid())
+  name                   String   @unique // e.g. "Trasiego", "Control organoléptico"
+  defaultCustomerVisible Boolean  @default(false)
   icon                   String?
   color                  String?
   createdAt              DateTime @default(now())
@@ -214,7 +234,7 @@ model OperationType {
 }
 
 model Operation {
-  id        String @id @default(cuid())
+  id        String      @id @default(cuid())
   projectId String
   project   WineProject @relation(fields: [projectId], references: [id])
 
@@ -237,20 +257,20 @@ model Operation {
   // that already happened instead of maintaining a separate storytelling
   // system. When featured, customerHeadline/customerNote (if set) replace the
   // raw internal operation-type name/notes in the customer-facing feed.
-  featured        Boolean  @default(false)
+  featured         Boolean @default(false)
   customerHeadline String?
   customerNote     String?
 
   createdById String?
-  createdBy   User?    @relation("OperationCreatedBy", fields: [createdById], references: [id])
+  createdBy   User?   @relation("OperationCreatedBy", fields: [createdById], references: [id])
 
   labControl LabControl?
   media      MediaItem[]
 }
 
 model LabControl {
-  id          String @id @default(cuid())
-  operationId String @unique
+  id          String    @id @default(cuid())
+  operationId String    @unique
   operation   Operation @relation(fields: [operationId], references: [id])
 
   brix         Float?
@@ -266,7 +286,7 @@ model LabControl {
 // ---------------------------------------------------------------------------
 
 model MediaItem {
-  id        String @id @default(cuid())
+  id        String      @id @default(cuid())
   projectId String
   project   WineProject @relation(fields: [projectId], references: [id])
 
@@ -281,52 +301,52 @@ model MediaItem {
   createdAt       DateTime @default(now())
 
   uploadedById String?
-  uploadedBy   User?    @relation("MediaUploadedBy", fields: [uploadedById], references: [id])
+  uploadedBy   User?   @relation("MediaUploadedBy", fields: [uploadedById], references: [id])
 }
 
 model BottlingRecord {
-  id        String @id @default(cuid())
+  id        String      @id @default(cuid())
   projectId String
   project   WineProject @relation(fields: [projectId], references: [id])
 
-  bottlingDate    DateTime
-  litersObtained  Float?
-  bottleCount     Int?
+  bottlingDate         DateTime
+  litersObtained       Float?
+  bottleCount          Int?
   // The bottle count is the winery's estimate, not the final figure: the
   // customer sees it labelled as "estimadas".
-  bottleCountEstimated Boolean @default(false)
-  bottleFormat    String  @default("750ml")
-  labelStatus     String  @default("undecided") // undecided | standard | personalized | in_progress
-  photoUrl        String?
-  notes           String?
-  createdAt       DateTime @default(now())
+  bottleCountEstimated Boolean  @default(false)
+  bottleFormat         String   @default("750ml")
+  labelStatus          String   @default("undecided") // undecided | standard | personalized | in_progress
+  photoUrl             String?
+  notes                String?
+  createdAt            DateTime @default(now())
 }
 
 model Notification {
-  id        String @id @default(cuid())
+  id        String      @id @default(cuid())
   projectId String
   project   WineProject @relation(fields: [projectId], references: [id])
 
-  message   String
-  channel   String   @default("app") // app | email | manual
-  sentAt    DateTime @default(now())
+  message String
+  channel String   @default("app") // app | email | manual
+  sentAt  DateTime @default(now())
 }
 
 model CustomerMessage {
-  id        String @id @default(cuid())
+  id        String      @id @default(cuid())
   projectId String
   project   WineProject @relation(fields: [projectId], references: [id])
 
-  body      String
-  sentAt    DateTime @default(now())
+  body   String
+  sentAt DateTime @default(now())
 
   sentById String?
-  sentBy   User?    @relation("MessageSentBy", fields: [sentById], references: [id])
+  sentBy   User?   @relation("MessageSentBy", fields: [sentById], references: [id])
 }
 
 model CustomerStory {
-  id        String   @id @default(cuid())
-  projectId String   @unique
+  id        String      @id @default(cuid())
+  projectId String      @unique
   project   WineProject @relation(fields: [projectId], references: [id])
 
   text      String
@@ -348,27 +368,27 @@ model KnowledgeTopic {
 }
 
 model KnowledgeEntry {
-  id      String @id @default(cuid())
+  id      String         @id @default(cuid())
   topicId String
   topic   KnowledgeTopic @relation(fields: [topicId], references: [id])
 
-  key             String  @unique // normalized slug, e.g. "agrelo-lujan-de-cuyo", "malbec"
+  key             String   @unique // normalized slug, e.g. "agrelo-lujan-de-cuyo", "malbec"
   title           String
   locationLine    String? // secondary line, e.g. "Luján de Cuyo, Mendoza, Argentina"
   elevationMeters Int? // representative altitude for place entries — drives the origin visualization's marker position; null for non-place entries (grape/oak/toast/aging)
   teaser          String? // one-sentence "why this matters" hook, shown collapsed
-  factChips    String // JSON-encoded array of { label, value }
-  narrative    String
+  factChips       String // JSON-encoded array of { label, value }
+  narrative       String
   // JSON-encoded array of { label, url } — internal only, for staff to review
   // and update the content later. Never rendered to customers.
-  sources      String?
-  status       String  @default("draft") // draft | published | archived
-  sortOrder    Int     @default(0) // display order within its category
-  updatedAt    DateTime @updatedAt
-  createdAt    DateTime @default(now())
+  sources         String?
+  status          String   @default("draft") // draft | published | archived
+  sortOrder       Int      @default(0) // display order within its category
+  updatedAt       DateTime @updatedAt
+  createdAt       DateTime @default(now())
 
   authoredById String?
-  authoredBy   User?    @relation("KnowledgeAuthoredBy", fields: [authoredById], references: [id])
+  authoredBy   User?   @relation("KnowledgeAuthoredBy", fields: [authoredById], references: [id])
 
   pairingsAsA KnowledgePairing[] @relation("PairingEntryA")
   pairingsAsB KnowledgePairing[] @relation("PairingEntryB")
@@ -386,7 +406,7 @@ model KnowledgePairing {
   // Optional — a bare relationship (e.g. Malbec ↔ French Oak) doesn't need
   // composed prose, only a variety↔region pairing meant for customer copy does.
   narrative String?
-  status    String @default("draft") // draft | published
+  status    String   @default("draft") // draft | published
   createdAt DateTime @default(now())
 
   @@unique([entryAId, entryBId])
@@ -415,8 +435,13 @@ model Owner {
   updatedAt   DateTime @updatedAt
   createdById String?
 
-  assignments BarrelOwnership[]
-  gifts       Gift[]
+  assignments         BarrelOwnership[]
+  finObligations      FinObligation[]
+  finPayments         FinPayment[]
+  finRequests         FinPaymentRequest[]
+  finNotes            FinNote[]
+  finResponsibilities FinResponsibility[]
+  gifts               Gift[]
 }
 
 // Many-to-many link between owners and barrels, with per-assignment
@@ -469,13 +494,13 @@ model BarrelPinToken {
 // time (the shared PIN does not prove identity) and counted against that
 // owner's allocation on this barrel. Gifts are never deleted or overwritten.
 model Gift {
-  id        String      @id @default(cuid())
-  projectId String
-  project   WineProject @relation(fields: [projectId], references: [id])
-  barrelId  String
-  barrel    Barrel      @relation(fields: [barrelId], references: [id])
-  ownerId   String
-  owner     Owner       @relation(fields: [ownerId], references: [id])
+  id           String           @id @default(cuid())
+  projectId    String
+  project      WineProject      @relation(fields: [projectId], references: [id])
+  barrelId     String
+  barrel       Barrel           @relation(fields: [barrelId], references: [id])
+  ownerId      String
+  owner        Owner            @relation(fields: [ownerId], references: [id])
   // The allocation (owner x barrel assignment) this bottle was deducted from.
   assignmentId String?
   assignment   BarrelOwnership? @relation(fields: [assignmentId], references: [id])
@@ -542,4 +567,547 @@ model BarrelNote {
   updatedAt   DateTime @updatedAt
 
   @@index([barrelId, publishedAt])
+}
+
+// ---------------------------------------------------------------------------
+// Barrel library ("Conocé tu barrica"): researched, reusable knowledge about the
+// cooperages and commercial barrel models the winery buys. Written once per
+// cooperage / model / variant and shared by every physical Barrel linked to it.
+// Kept apart from customer data: nothing here references owners, productions
+// or money. Status values are plain strings (src/lib/barrel-library/status.ts).
+// ---------------------------------------------------------------------------
+
+model Cooperage {
+  id              String    @id @default(cuid())
+  slug            String    @unique
+  name            String // official commercial name, e.g. "Seguin Moreau"
+  legalName       String?
+  country         String?
+  location        String? // headquarters / main cooperage, as documented
+  productionSites String? // other workshops, as documented
+  foundedYear     Int?
+  foundedNote     String? // nuance about the founding date when sources differ
+  website         String?
+  // Comma-separated tokens that UNAMBIGUOUSLY name this cooperage in an
+  // inventory label (e.g. "NADALIE"). Ambiguous abbreviations (e.g. "SM") are
+  // never listed here: they only resolve through approved BarrelAlias rows.
+  matchTokens     String?
+  // Verified technical summary (shown in the expanded technical sheet).
+  woodSourcing    String?
+  seasoning       String?
+  techniques      String?
+  innovations     String?
+  status          String    @default("draft") // draft | published | hidden
+  internalNotes   String? // never shown to customers
+  verifiedAt      DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  models   BarrelModel[]
+  aliases  BarrelAlias[]
+  sources  KnowledgeSource[]
+  chapters BarrelKnowledgeChapter[]
+  barrels  Barrel[]
+}
+
+// A commercial model, or a family/range grouping models (kind = "family", e.g.
+// Seguin Moreau ICÔNE). A model may point to its family to share its texts.
+model BarrelModel {
+  id          String        @id @default(cuid())
+  slug        String        @unique
+  cooperageId String
+  cooperage   Cooperage     @relation(fields: [cooperageId], references: [id])
+  kind        String        @default("model") // model | family
+  familyId    String?
+  family      BarrelModel?  @relation("BarrelModelFamily", fields: [familyId], references: [id])
+  members     BarrelModel[] @relation("BarrelModelFamily")
+
+  name                 String // official model name, e.g. "ICÔNE Elegance"
+  line                 String? // range as the cooperage names it, e.g. "Solution"
+  oakSpecies           String?
+  oakOrigin            String?
+  grain                String?
+  seasoning            String?
+  toast                String?
+  capacities           String?
+  agingGuidance        String? // ageing length recommended by the maker
+  recommendedWines     String? // wine styles / varieties recommended by the maker
+  // Comma-separated, lower-case variety names the maker EXPLICITLY recommends.
+  recommendedVarieties String?
+  sensoryGoals         String? // the maker's stated oenological / sensory goal
+  period               String? // commercialisation period, when relevant
+  status               String    @default("draft") // draft | published | hidden
+  internalNotes        String?
+  verifiedAt           DateTime?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  variants BarrelModelVariant[]
+  aliases  BarrelAlias[]
+  sources  KnowledgeSource[]
+  chapters BarrelKnowledgeChapter[]
+  barrels  Barrel[]
+
+  @@index([cooperageId])
+  @@index([familyId])
+}
+
+// Wood / toast / manufacturing specifics of one model (e.g. a toast level).
+model BarrelModelVariant {
+  id            String      @id @default(cuid())
+  slug          String      @unique
+  modelId       String
+  model         BarrelModel @relation(fields: [modelId], references: [id])
+  name          String // e.g. "Fruité", "Long Medium Toast (LMT)"
+  toastCode     String?
+  description   String? // documented meaning / effect, as stated by the maker
+  status        String      @default("draft") // draft | published | hidden
+  internalNotes String?
+  verifiedAt    DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  aliases  BarrelAlias[]
+  sources  KnowledgeSource[]
+  chapters BarrelKnowledgeChapter[]
+  barrels  Barrel[]
+
+  @@index([modelId])
+}
+
+// Equivalence between an internal inventory designation (normalized, WITHOUT the
+// year) and what it was identified as. Once approved it is reused for every
+// future barrel with the same designation. A row may name only the cooperage
+// (partial identification) or nothing at all (still to be reviewed).
+model BarrelAlias {
+  id            String              @id @default(cuid())
+  labelKey      String              @unique // normalized designation without year, e.g. "SM PREMIUN"
+  example       String? // one original spelling as found in the inventory
+  cooperageId   String?
+  cooperage     Cooperage?          @relation(fields: [cooperageId], references: [id])
+  modelId       String?
+  model         BarrelModel?        @relation(fields: [modelId], references: [id])
+  variantId     String?
+  variant       BarrelModelVariant? @relation(fields: [variantId], references: [id])
+  status        String              @default("pending") // verified | partial | pending | unidentified
+  // Documented reading of the extra codes, or why they stay uninterpreted.
+  codesNote     String?
+  internalNotes String?
+  approvedById  String?
+  approvedAt    DateTime?
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+
+  @@index([cooperageId])
+  @@index([modelId])
+}
+
+model KnowledgeSource {
+  id          String              @id @default(cuid())
+  cooperageId String?
+  cooperage   Cooperage?          @relation(fields: [cooperageId], references: [id])
+  modelId     String?
+  model       BarrelModel?        @relation(fields: [modelId], references: [id])
+  variantId   String?
+  variant     BarrelModelVariant? @relation(fields: [variantId], references: [id])
+  title       String
+  url         String
+  publisher   String?
+  kind        String              @default("official") // official | official_distributor | secondary
+  language    String?
+  supports    String? // which facts this document backs
+  accessedAt  DateTime?
+  createdAt   DateTime            @default(now())
+
+  @@index([cooperageId])
+  @@index([modelId])
+  @@index([variantId])
+}
+
+// Customer-facing narrative, one row per chapter and subject. The chapter shown
+// for a barrel is the most specific published one (variant > model > family >
+// cooperage). The "your wine" chapter is composed at request time from the
+// current production; `wine` rows only add the maker's guidance to it.
+model BarrelKnowledgeChapter {
+  id          String              @id @default(cuid())
+  cooperageId String?
+  cooperage   Cooperage?          @relation(fields: [cooperageId], references: [id])
+  modelId     String?
+  model       BarrelModel?        @relation(fields: [modelId], references: [id])
+  variantId   String?
+  variant     BarrelModelVariant? @relation(fields: [variantId], references: [id])
+  chapter     String // intro | origin | wood | craft | special | wine
+  title       String?
+  body        String
+  status      String              @default("draft") // draft | published | hidden
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  @@index([cooperageId])
+  @@index([modelId])
+  @@index([variantId])
+}
+
+// ---------------------------------------------------------------------------
+// Finanzas y cobranzas (accounts receivable). See docs/finanzas.md.
+//
+// The financially responsible party is an Owner (the person linked to barrels
+// through BarrelOwnership). Money is stored as integer MINOR units (BigInt) per
+// explicit currency; nothing is ever summed across currencies. Balances are
+// never stored: they are derived from obligations, adjustments and allocations.
+// Confirmed records are never deleted: they are cancelled, adjusted or reversed.
+// ---------------------------------------------------------------------------
+
+// A pricing concept of the catalog ("Mantenimiento", "Botella"…).
+model FinConcept {
+  id               String   @id @default(cuid())
+  key              String   @unique
+  name             String
+  description      String?
+  category         String // barrel | maintenance | wine | bottling | optional | service | other
+  unit             String // barrel | liter | month | bottle | unit
+  // What the charge attaches to by default.
+  attachTo         String   @default("barrel") // barrel | production | none
+  // How often it is charged; drives duplicate protection (see src/lib/finance/rules.ts).
+  billingFrequency String // once | monthly | per_production | on_demand
+  billingTrigger   String   @default("manual") // ownership_start | production_start | bottling | periodic | manual
+  // Where the default quantity comes from.
+  quantitySource   String   @default("fixed") // fixed | production_liters | bottling_bottles
+  defaultQuantity  Decimal? @db.Decimal(14, 3)
+  barrelType       String?
+  productionType   String?
+  customerVisible  Boolean  @default(true)
+  internalNotes    String?
+  active           Boolean  @default(true)
+  sortOrder        Int      @default(0)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  prices        FinPrice[]
+  agreements    FinPriceAgreement[]
+  templateItems FinTemplateItem[]
+  charges       FinCharge[]
+}
+
+// Price history of a concept. Rows are never edited: a change is a new version.
+model FinPrice {
+  id             String     @id @default(cuid())
+  conceptId      String
+  concept        FinConcept @relation(fields: [conceptId], references: [id])
+  version        Int
+  currency       String
+  unitPriceMinor BigInt
+  effectiveFrom  DateTime   @db.Date
+  note           String?
+  createdById    String?
+  createdAt      DateTime   @default(now())
+
+  @@unique([conceptId, version])
+  @@index([conceptId, effectiveFrom])
+}
+
+// Special price for one owner, barrel or production: a fixed price (currency + unitPriceMinor) or a
+// percent discount on the catalog price (discountBp, basis points). conceptId null = the owner's
+// general discount for every concept. Precedence (most specific wins): transaction override >
+// production > barrel > owner rule for the concept > owner general discount > catalog.
+model FinPriceAgreement {
+  id             String      @id @default(cuid())
+  conceptId      String?
+  concept        FinConcept? @relation(fields: [conceptId], references: [id])
+  scope          String // owner | barrel | production
+  ownerId        String?
+  barrelId       String?
+  productionId   String?
+  currency       String?
+  unitPriceMinor BigInt?
+  discountBp     Int?
+  note           String?
+  createdById    String?
+  createdAt      DateTime    @default(now())
+  endedAt        DateTime?
+  endedById      String?
+
+  @@index([conceptId])
+  @@index([ownerId])
+}
+
+// Default financial responsibility of a barrel's owners (percent, 2 decimals).
+// Suggested whenever a charge is created for the barrel; always editable.
+model FinResponsibility {
+  id        String   @id @default(cuid())
+  barrelId  String
+  barrel    Barrel   @relation(fields: [barrelId], references: [id])
+  ownerId   String
+  owner     Owner    @relation(fields: [ownerId], references: [id])
+  percent   Decimal  @db.Decimal(7, 4)
+  updatedAt DateTime @updatedAt
+
+  @@unique([barrelId, ownerId])
+}
+
+model FinTemplate {
+  id          String            @id @default(cuid())
+  name        String
+  description String?
+  appliesTo   String            @default("barrel") // barrel | production
+  active      Boolean           @default(true)
+  createdById String?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  items       FinTemplateItem[]
+}
+
+model FinTemplateItem {
+  id                        String      @id @default(cuid())
+  templateId                String
+  template                  FinTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  conceptId                 String
+  concept                   FinConcept  @relation(fields: [conceptId], references: [id])
+  sortOrder                 Int         @default(0)
+  // null = the concept's default quantity (or its quantity source).
+  quantity                  Decimal?    @db.Decimal(14, 3)
+  // Included by default in the preview (optional items start unchecked).
+  included                  Boolean     @default(true)
+  installments              Int         @default(1)
+  // Comma-separated percentages per installment ("50,50"); empty = equal parts.
+  installmentPercents       String?
+  installmentIntervalMonths Int         @default(1)
+  // Days after the reference date for the first due date; null = no due date.
+  dueOffsetDays             Int?
+  // Generates "scheduled" (estimated, not yet owed) obligations.
+  estimated                 Boolean     @default(false)
+  note                      String?
+}
+
+// Idempotency for every multi-record operation (single charge, template, batch, opening balance).
+model FinOperation {
+  id             String   @id @default(cuid())
+  kind           String // charge | template | batch | opening
+  idempotencyKey String   @unique
+  summary        String?
+  createdById    String?
+  createdAt      DateTime @default(now())
+}
+
+// A charge as entered: concept, quantity, price snapshot, total. Its amount is
+// owed through one or more FinObligation rows (owner share x installment) that
+// always add up to totalMinor.
+model FinCharge {
+  id                    String       @id @default(cuid())
+  kind                  String       @default("charge") // charge | opening_balance
+  status                String       @default("active") // active | cancelled
+  conceptId             String?
+  concept               FinConcept?  @relation(fields: [conceptId], references: [id], onDelete: Restrict)
+  conceptKey            String?
+  label                 String
+  description           String?
+  barrelId              String?
+  barrel                Barrel?      @relation(fields: [barrelId], references: [id], onDelete: Restrict)
+  productionId          String?
+  production            WineProject? @relation(fields: [productionId], references: [id], onDelete: Restrict)
+  periodLabel           String?
+  periodStart           DateTime?    @db.Date
+  periodEnd             DateTime?    @db.Date
+  quantity              Decimal      @db.Decimal(14, 3)
+  unitPriceMinor        BigInt
+  originalMinor         BigInt
+  discountMinor         BigInt       @default(0)
+  totalMinor            BigInt
+  currency              String
+  // Price snapshot: where the unit price came from, frozen at generation.
+  priceSource           String // catalog | owner | barrel | production | manual | opening
+  priceId               String?
+  priceVersion          Int?
+  agreementId           String?
+  catalogUnitPriceMinor BigInt?
+  issueDate             DateTime     @db.Date
+  dedupeKey             String?
+  operationId           String?
+  templateId            String?
+  adminNotes            String?
+  customerNotes         String?
+  createdById           String?
+  createdAt             DateTime     @default(now())
+  updatedAt             DateTime     @updatedAt
+  cancelledAt           DateTime?
+  cancelledById         String?
+  cancelReason          String?
+
+  obligations FinObligation[]
+
+  @@index([barrelId])
+  @@index([productionId])
+  @@index([conceptId, barrelId])
+}
+
+// What one owner owes for (a share / installment of) a charge.
+model FinObligation {
+  id               String    @id @default(cuid())
+  chargeId         String
+  charge           FinCharge @relation(fields: [chargeId], references: [id])
+  ownerId          String
+  owner            Owner     @relation(fields: [ownerId], references: [id])
+  status           String    @default("confirmed") // scheduled | confirmed | cancelled
+  currency         String
+  originalMinor    BigInt
+  discountMinor    BigInt    @default(0)
+  // originalMinor - discountMinor; adjustments are added on top.
+  amountMinor      BigInt
+  sharePercent     Decimal?  @db.Decimal(7, 4)
+  installmentNo    Int       @default(1)
+  installmentCount Int       @default(1)
+  dueDate          DateTime? @db.Date
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  confirmedAt      DateTime?
+  cancelledAt      DateTime?
+  cancelledById    String?
+  cancelReason     String?
+
+  adjustments  FinAdjustment[]
+  allocations  FinAllocation[]
+  requestItems FinPaymentRequestItem[]
+
+  @@index([ownerId])
+  @@index([chargeId])
+  @@index([dueDate])
+}
+
+// Immutable signed correction of an obligation (discount < 0, surcharge > 0).
+model FinAdjustment {
+  id           String        @id @default(cuid())
+  obligationId String
+  obligation   FinObligation @relation(fields: [obligationId], references: [id])
+  kind         String // discount | surcharge | correction
+  amountMinor  BigInt
+  reason       String
+  createdById  String?
+  createdAt    DateTime      @default(now())
+
+  @@index([obligationId])
+}
+
+model FinPaymentMethod {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  active    Boolean  @default(true)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+}
+
+model FinPayment {
+  id               String    @id @default(cuid())
+  ownerId          String
+  owner            Owner     @relation(fields: [ownerId], references: [id])
+  kind             String    @default("payment") // payment | refund
+  status           String // pending | confirmed | rejected | reversed
+  source           String // admin | customer_report | opening
+  date             DateTime  @db.Date
+  amountMinor      BigInt
+  currency         String
+  methodId         String?
+  methodLabel      String?
+  reference        String?
+  notes            String?
+  customerNote     String?
+  proofUrl         String?
+  barrelId         String?
+  idempotencyKey   String?   @unique
+  registeredById   String?
+  registeredByName String?
+  confirmedById    String?
+  confirmedAt      DateTime?
+  rejectedById     String?
+  rejectedAt       DateTime?
+  rejectReason     String?
+  infoRequested    String?
+  reversedById     String?
+  reversedAt       DateTime?
+  reversalReason   String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  allocations FinAllocation[]
+
+  @@index([ownerId])
+  @@index([status])
+  @@index([date])
+}
+
+// Part of a payment applied to an obligation. amountMinor is in the
+// OBLIGATION's currency, paymentAmountMinor in the PAYMENT's; when they differ
+// the rate, its date and its source are mandatory and frozen here.
+model FinAllocation {
+  id                 String        @id @default(cuid())
+  paymentId          String
+  payment            FinPayment    @relation(fields: [paymentId], references: [id])
+  obligationId       String
+  obligation         FinObligation @relation(fields: [obligationId], references: [id])
+  amountMinor        BigInt
+  paymentAmountMinor BigInt
+  fxRate             Decimal?      @db.Decimal(20, 8)
+  fxDate             DateTime?     @db.Date
+  fxSource           String?
+  createdById        String?
+  createdAt          DateTime      @default(now())
+  reversedAt         DateTime?
+  reversedById       String?
+
+  @@index([paymentId])
+  @@index([obligationId])
+}
+
+model FinPaymentRequest {
+  id            String    @id @default(cuid())
+  ownerId       String
+  owner         Owner     @relation(fields: [ownerId], references: [id])
+  barrelId      String?
+  currency      String
+  amountMinor   BigInt
+  deadline      DateTime? @db.Date
+  instructions  String?
+  message       String?
+  status        String    @default("draft") // draft | issued | cancelled (fulfilled / expired are derived)
+  issuedAt      DateTime?
+  shareChannel  String? // copy | whatsapp | email_link — never a delivery confirmation
+  createdById   String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  cancelledAt   DateTime?
+  cancelledById String?
+
+  items FinPaymentRequestItem[]
+
+  @@index([ownerId])
+}
+
+model FinPaymentRequestItem {
+  requestId    String
+  request      FinPaymentRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  obligationId String
+  obligation   FinObligation     @relation(fields: [obligationId], references: [id])
+  amountMinor  BigInt
+
+  @@id([requestId, obligationId])
+}
+
+// Internal notes on an owner's account (never shown to customers).
+model FinNote {
+  id            String   @id @default(cuid())
+  ownerId       String
+  owner         Owner    @relation(fields: [ownerId], references: [id])
+  body          String
+  createdById   String?
+  createdByName String?
+  createdAt     DateTime @default(now())
+
+  @@index([ownerId])
+}
+
+// Module settings (payment instructions shown to customers…).
+model FinSetting {
+  key         String   @id
+  value       String
+  updatedById String?
+  updatedAt   DateTime @updatedAt
 }

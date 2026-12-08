@@ -12,6 +12,8 @@ import bcrypt from "bcryptjs";
 import { prisma } from "../src/lib/prisma";
 import { DEFAULT_OPERATION_CATALOG } from "../src/lib/operation-catalog";
 import { UCO_REGIONS } from "./knowledge-uco-regions";
+import { seedBarrelLibrary } from "./barrel-library";
+import { seedFinanceCatalog } from "./finance-catalog";
 
 const DEMO = process.env.SEED_DEMO === "1";
 const DEMO_PASSWORD = "cincosentidos";
@@ -657,6 +659,17 @@ async function main() {
         "Gualtallary es, dentro de Mendoza, uno de los lugares donde el Cabernet Franc está mostrando su versión más interesante. La altura extrema y el suelo calcáreo —poco común en el resto de la provincia— tienden a frenar la maduración lo suficiente como para que la cepa conserve su acidez y su carácter herbal característico, en vez de perderlo bajo la fruta madura que domina en zonas más bajas. El resultado suele ser un vino más tenso y mineral, con esa nota de pimienta y hierba que distingue al Cabernet Franc cuando se lo deja ser él mismo.",
     },
   });
+
+  // --- Barrel library ("Conocé tu barrica"): cooperages, models, aliases ----
+  // Create-if-missing, so later edits made from the dashboard are kept.
+  const library = await seedBarrelLibrary(prisma);
+  console.log(
+    `Barrel library: +${library.cooperagesCreated} cooperages, +${library.modelsCreated} models, +${library.variantsCreated} variants, +${library.aliasesCreated} aliases.`
+  );
+
+  // --- Finance: pricing catalog, templates, payment methods (workbook prices only) ---
+  const finance = await seedFinanceCatalog(prisma);
+  console.log(`Finance catalog: +${finance.concepts} concepts, +${finance.prices} prices, +${finance.templates} templates, +${finance.methods} payment methods.`);
 
   if (!DEMO) {
     console.log("Reference data ready (operation catalog + Knowledge Layer). Demo project skipped.");

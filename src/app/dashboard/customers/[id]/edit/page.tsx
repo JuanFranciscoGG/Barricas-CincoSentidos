@@ -13,7 +13,7 @@ export default async function EditCustomerPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  await requireStaffSession();
+  const session = await requireStaffSession();
   const { id } = await params;
   const customer = await prisma.customer.findUnique({
     where: { id },
@@ -64,19 +64,24 @@ export default async function EditCustomerPage({
         </form>
       </Card>
 
-      <Card>
-        <CardTitle>Zona de peligro</CardTitle>
-        <div className="flex items-center justify-between gap-4 mt-3">
-          <p className="text-sm text-ink-soft">
-            Elimina al cliente y todos sus proyectos. No se puede deshacer.
-          </p>
-          <DeleteCustomerButton
-            id={customer.id}
-            name={customer.name}
-            projectCount={customer._count.projects}
-          />
-        </div>
-      </Card>
+      {session.role === "owner_admin" && (
+        <Card>
+          <CardTitle>Zona de peligro</CardTitle>
+          <div className="flex items-center justify-between gap-4 mt-3">
+            {customer._count.projects === 0 ? (
+              <>
+                <p className="text-sm text-ink-soft">Elimina al cliente. No se puede deshacer.</p>
+                <DeleteCustomerButton id={customer.id} name={customer.name} />
+              </>
+            ) : (
+              <p className="text-sm text-ink-soft">
+                Este cliente tiene {customer._count.projects} {customer._count.projects === 1 ? "vino registrado" : "vinos registrados"}: no se puede eliminar,
+                para conservar el historial de sus barricas, operaciones, fotos y embotellado.
+              </p>
+            )}
+          </div>
+        </Card>
+      )}
     </div>
   );
 }
