@@ -3,6 +3,7 @@ import { requireStaffSession } from "@/lib/auth-guard";
 import { ROLE_LABELS, type Role } from "@/lib/enums";
 import { logout } from "@/lib/actions/auth";
 import { DashboardNav } from "./DashboardNav";
+import { can } from "@/lib/finance/permissions";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const session = await requireStaffSession();
@@ -26,7 +27,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
             </form>
           </div>
         </div>
-        <DashboardNav isAdmin={session.role === "owner_admin"} />
+        <DashboardNav isAdmin={session.role === "owner_admin"} showFinance={can(session.role, "view")} />
       </header>
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 py-6">{children}</main>
     </div>

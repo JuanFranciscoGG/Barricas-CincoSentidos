@@ -5,18 +5,19 @@
 import "dotenv/config";
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { randomBytes } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { Client } from "pg";
 import { SUPABASE_CA } from "./supabase-ca";
+import { newTestSchemaName } from "./test-db";
 
 const TARGET = "20261127000000_wine_productions";
 const root = path.join(process.cwd(), "prisma", "migrations");
 const sql = (dir: string) => readFileSync(path.join(root, dir, "migration.sql"), "utf8");
 
 let client: Client;
-const schema = `test_mig_${randomBytes(5).toString("hex")}`;
+// Same naming as test-db.ts, so a run that dies here is swept by the next one.
+const schema = newTestSchemaName();
 
 before(async () => {
   const url = new URL(process.env.DIRECT_URL ?? process.env.DATABASE_URL ?? "");
@@ -29,8 +30,10 @@ before(async () => {
   const dirs = readdirSync(root, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort();
   for (const dir of dirs.filter((d) => d < TARGET)) await client.query(sql(dir));
 });
+// Runs whether the tests passed or failed (and if `before` failed half-way).
 after(async () => {
-  await client.query(`DROP SCHEMA "${schema}" CASCADE`);
+  if (!client) return;
+  await client.query(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`).catch(() => {});
   await client.end();
 });
 

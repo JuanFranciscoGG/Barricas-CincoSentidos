@@ -78,6 +78,12 @@ export default async function KnowledgePage({
     <div className="flex flex-col gap-6">
       <KnowledgeHeader query={query} />
 
+      <Link href="/dashboard/knowledge/barricas" className="block border border-line border-t-2 border-t-brass bg-surface px-5 py-4 hover:bg-surface-2">
+        <span className="text-xs uppercase tracking-wide text-brass-strong font-semibold">Conocé tu barrica</span>
+        <span className="block font-display text-lg">Biblioteca de barricas</span>
+        <span className="block text-sm text-ink-soft">Tonelerías, modelos, equivalencias del inventario y fuentes oficiales.</span>
+      </Link>
+
       <div className="grid md:grid-cols-[1fr_320px] gap-6">
         <Card className="p-0 overflow-hidden">
           <ul className="divide-y divide-line">

@@ -11,9 +11,10 @@ const links = [
   { href: "/dashboard/knowledge", label: "Conocimiento" },
 ];
 
-export function DashboardNav({ isAdmin = false }: { isAdmin?: boolean }) {
+export function DashboardNav({ isAdmin = false, showFinance = false }: { isAdmin?: boolean; showFinance?: boolean }) {
   const pathname = usePathname();
-  const visible = isAdmin ? [...links.slice(0, 3), { href: "/dashboard/owners", label: "Dueños" }, ...links.slice(3)] : links;
+  const base = isAdmin ? [...links.slice(0, 3), { href: "/dashboard/owners", label: "Dueños" }, ...links.slice(3)] : links;
+  const visible = showFinance ? [...base.slice(0, isAdmin ? 4 : 3), { href: "/dashboard/finanzas", label: "Finanzas" }, ...base.slice(isAdmin ? 4 : 3)] : base;
 
   return (
     <div className="max-w-6xl mx-auto px-4 max-md:[mask-image:linear-gradient(to_right,black_calc(100%-28px),transparent_100%)] max-md:[-webkit-mask-image:linear-gradient(to_right,black_calc(100%-28px),transparent_100%)]">

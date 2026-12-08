@@ -15,6 +15,8 @@ import { DiscoverSection } from "@/components/wine/DiscoverSection";
 import { ExplainedRings } from "@/components/wine/ExplainedRings";
 import { IntroCurtain } from "@/components/wine/IntroCurtain";
 import { OwnerArea } from "@/components/wine/OwnerArea";
+import { AccountSection } from "@/components/wine/AccountSection";
+import { financeDemoScenarios } from "@/lib/finance/source";
 import { BarrelTodayButton } from "@/components/wine/BarrelTodayButton";
 import { PinGate } from "@/components/wine/PinGate";
 import { SessionGuard } from "@/components/wine/SessionGuard";
@@ -24,6 +26,8 @@ import { ChapterMenu, type Chapter } from "@/components/wine/ChapterMenu";
 import { resolveCover } from "@/lib/barrel-cover";
 import { LightboxProvider } from "@/components/wine/Lightbox";
 import { TOAST_LEVEL_LABELS, type ToastLevel } from "@/lib/enums";
+import { productionUseNumber, resolveBarrelStory } from "@/lib/barrel-library/story";
+import { KnowYourBarrel } from "@/components/wine/KnowYourBarrel";
 
 export const metadata = { robots: { index: false, follow: false } };
 
@@ -128,6 +132,17 @@ export default async function PublicWinePage({ params }: { params: Promise<{ tok
     listPreviousProductions(barrel.id, project.id),
   ]);
 
+  // "Conocé tu barrica": permanent barrel knowledge (published library content
+  // only) plus a chapter tied to the CURRENT wine, recomputed on every visit.
+  const barrelStory = await resolveBarrelStory(barrel.id, {
+    variety: project.variety,
+    vintage: project.vintage,
+    daysAging,
+    agingEnded,
+    bottled: Boolean(bottling),
+    useNumber: await productionUseNumber(barrel.id, project.id),
+  });
+
   // Per-barrel cover photo; barrels without one keep the approved default.
   const coverImage = resolveCover(barrel?.photoUrl);
 
@@ -206,7 +221,7 @@ export default async function PublicWinePage({ params }: { params: Promise<{ tok
   const facts: BarrelFact[] = barrel
     ? [
         { key: "type", label: "TIPO", value: barrel.type ?? "—", card: null },
-        { key: "brand", label: "TONELERÍA", value: barrel.brand ?? "—", card: barrelCard },
+        { key: "brand", label: "TONELERÍA", value: barrel.brand ?? barrelStory?.cooperageName ?? "—", card: barrelCard },
         { key: "alcohol", label: "ALCOHOL", value: project.alcohol ? `${String(project.alcohol).replace(".", ",")}%` : "—", card: null },
         { key: "volume", label: "VOLUMEN", value: barrel.volumeLiters ? `${barrel.volumeLiters} L` : "—", card: null },
         {
@@ -221,14 +236,15 @@ export default async function PublicWinePage({ params }: { params: Promise<{ tok
   const discoverCards = [...varietyCards, ...(agingCard ? [agingCard] : [])];
 
   const chapters: Chapter[] = [
-    hasAhora && { id: "ahora", num: "01", title: "Ahora", meta: daysAging !== null ? `${daysAging} días` : undefined },
-    hasBarrica && { id: "barrica", num: "02", title: "Su barrica", meta: barrel!.number },
-    hasEvolucion && { id: "evolucion", num: "03", title: "Evolución", meta: `${evolutionEntries.length} hitos` },
-    hasDescubri && { id: "descubri", num: "04", title: "Descubrí" },
-    hasStory && { id: "historia", num: "05", title: "Su historia" },
-    previousWines.length > 0 && { id: "vinos", num: "06", title: "Mis vinos", meta: `${previousWines.length}` },
-    { id: "regalo", num: previousWines.length > 0 ? "07" : "06", title: "Regalar" },
-  ].filter((c): c is Chapter => Boolean(c));
+    hasAhora && { id: "ahora", title: "Ahora", meta: daysAging !== null ? `${daysAging} días` : undefined },
+    hasBarrica && { id: "barrica", title: "Su barrica", meta: barrel!.number },
+    hasEvolucion && { id: "evolucion", title: "Evolución", meta: `${evolutionEntries.length} hitos` },
+    hasDescubri && { id: "descubri", title: "Descubrí" },
+    barrelStory && { id: "tu-barrica", title: "Conocé tu barrica", meta: barrelStory.modelName ?? barrelStory.cooperageName },
+    hasStory && { id: "historia", title: "Su historia" },
+    previousWines.length > 0 && { id: "vinos", title: "Mis vinos", meta: `${previousWines.length}` },
+    { id: "regalo", title: "Regalar" },
+].filter((c): c is Omit<Chapter, "num"> => Boolean(c)).map((c, i) => ({ ...c, num: String(i + 1).padStart(2, "0") }));
 
   return (
     <LightboxProvider>
@@ -294,6 +310,8 @@ export default async function PublicWinePage({ params }: { params: Promise<{ tok
           <ExplainedRings layers={wineLayers} agingPct={progress} />
         )}
 
+        {barrelStory && <KnowYourBarrel story={barrelStory} barrelNumber={barrel.number} />}
+
         {hasStory && <StorySection text={project.story!.text} />}
 
         {previousWines.length > 0 && <PreviousWinesSection wines={previousWines.map(toPreviousWineView)} />}
@@ -308,6 +326,9 @@ export default async function PublicWinePage({ params }: { params: Promise<{ tok
             oak: barrelCard?.title ?? "",
           }}
         />
+
+        {/* "Mi cuenta": a neutral entry point only — no financial data is rendered or sent with this page. */}
+        <AccountSection token={token} demoScenarios={financeDemoScenarios()} />
 
         <WineFooter>
           <SessionGuard token={token} />

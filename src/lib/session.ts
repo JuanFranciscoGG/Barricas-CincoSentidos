@@ -2,11 +2,14 @@ import "server-only";
 import { cookies } from "next/headers";
 import { getIronSession, type SessionOptions } from "iron-session";
 import type { Role } from "@/lib/enums";
+import { STAFF_SESSION_TTL_SEC } from "@/lib/staff-session-check";
 
 export interface SessionData {
   userId?: string;
   role?: Role;
   name?: string;
+  /** Fingerprint of the password hash at login (see staff-session-check.ts). */
+  pwf?: string;
 }
 
 const password = process.env.SESSION_SECRET;
@@ -19,8 +22,11 @@ if (!password || password.length < 32) {
 export const sessionOptions: SessionOptions = {
   password,
   cookieName: "barricas_session",
+  // Audit 2026-12 (AUTH-01): 12 h instead of the 14-day default.
+  ttl: STAFF_SESSION_TTL_SEC,
   cookieOptions: {
     secure: process.env.NODE_ENV === "production",
+    httpOnly: true,
     sameSite: "lax",
   },
 };

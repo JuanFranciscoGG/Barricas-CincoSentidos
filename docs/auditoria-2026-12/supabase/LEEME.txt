@@ -1,0 +1,50 @@
+INSTALAR EL MODULO DE FINANZAS EN SUPABASE (a mano, sin programas)
+==================================================================
+
+Son 4 archivos. Se corren EN ORDEN, uno por vez. Para cada uno:
+  1. Abrir el archivo con el Bloc de notas (clic derecho > Abrir con > Bloc de notas).
+  2. Ctrl+A (seleccionar todo) y Ctrl+C (copiar).
+  3. En supabase.com > su proyecto > "SQL Editor" > "New query".
+  4. Ctrl+V (pegar) y boton "Run".
+  5. Mirar el resultado (ver abajo) antes de pasar al siguiente.
+
+ANTES DE EMPEZAR
+  - En Supabase > Project Settings > Database > Backups: confirmar que hay
+    un backup de hoy o de ayer. Si la pantalla dice que el plan no tiene
+    backups, pedirle al programador una copia (pg_dump) antes de seguir.
+  - Hacerlo en un momento en que nadie este usando el panel.
+
+PASO 1  -  1-verificar-antes.sql   (solo mira, no cambia nada)
+  Resultado esperado: una tabla; en la columna "ok" todas las filas
+  dicen "si" (las filas "info" son solo para anotar los numeros).
+  Si alguna dice REVISAR o YA ESTA INSTALADA: NO seguir. Avisar.
+  Anotar los numeros de clientes, barricas y vinos.
+
+PASO 2  -  2-instalar-finanzas.sql   (instala: agrega 17 tablas nuevas)
+  Resultado esperado: "Success. No rows returned".
+  No modifica ni borra nada existente. Corre todo junto: si aparece un
+  error, NO quedo nada a medias y la base sigue como estaba. En ese caso
+  no seguir y avisar con el texto del error.
+  Si se corre dos veces, la segunda se frena sola con el mensaje
+  "ya esta aplicada" y no hace nada.
+
+PASO 3  -  3-catalogo-finanzas.sql   (carga precios y plantillas iniciales)
+  Resultado esperado: "Success. No rows returned".
+  Carga 10 conceptos con su precio en USD sin IVA (de la planilla del
+  26/10/2026), 3 plantillas y 2 medios de pago. NO crea clientes, cargos,
+  pagos ni saldos. Se puede repetir sin duplicar nada.
+
+PASO 4  -  4-verificar-despues.sql   (solo mira, no cambia nada)
+  Resultado esperado: todas las filas "si". Clientes, barricas y vinos
+  tienen que dar los mismos numeros que anoto en el paso 1.
+
+DESPUES
+  En el hosting (lo hace el programador) la variable FINANCE_SOURCE debe
+  quedar en "database" para que la app use estos datos reales.
+
+Alternativa para el programador (hace lo mismo que los pasos 2 y 3):
+  npm run db:migrate
+  npm run db:finance
+
+Estos archivos se generan con: npx tsx scripts/supabase/build-sql.ts
+y se ensayaron sobre una copia descartable con: npx tsx scripts/supabase/rehearse.ts

@@ -18,6 +18,8 @@ import { updateBottlingRecordAction } from "@/lib/actions/bottling";
 import { toDateInputValue } from "@/lib/dates";
 import { getInventory } from "@/lib/owners/service";
 import { barrelPinBadge } from "@/app/dashboard/owners/status";
+import { can } from "@/lib/finance/permissions";
+import { BarrelFinanceCard } from "@/components/finance/BarrelFinanceCard";
 
 /**
  * Barrel details: everything about the barrel and its wine project in one place
@@ -191,6 +193,8 @@ export default async function BarrelDetailPage({
           })}
         </ul>
       </Card>
+
+      {isCurrent && can(staff.role, "view") && <BarrelFinanceCard barrelId={barrelId} canCharge={can(staff.role, "charge")} />}
 
       <div className="grid md:grid-cols-2 gap-5">
         <Card>

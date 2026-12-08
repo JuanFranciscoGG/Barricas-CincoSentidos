@@ -7,6 +7,7 @@ import { getSession } from "@/lib/session";
 import { DUMMY_PASSWORD_HASH, verifyPassword } from "@/lib/password";
 import { isStaff, type Role } from "@/lib/enums";
 import { audit } from "@/lib/owners/service";
+import { passwordFingerprint } from "@/lib/staff-session-check";
 
 export interface LoginState {
   error?: string;
@@ -57,6 +58,7 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
   session.userId = user.id;
   session.role = user.role as Role;
   session.name = user.name;
+  session.pwf = passwordFingerprint(user.passwordHash);
   await session.save();
   await audit({ type: "staff", id: user.id, name: user.name }, "staff.login").catch(() => {});
 

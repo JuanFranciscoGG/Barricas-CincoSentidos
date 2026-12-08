@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { requireStaffSession } from "@/lib/auth-guard";
+import { requireAdminSession, requireStaffSession } from "@/lib/auth-guard";
+import { deleteCustomerIfUnused } from "@/lib/customer-delete";
 
 export async function createCustomer(formData: FormData) {
   const session = await requireStaffSession();
@@ -53,32 +54,10 @@ export async function updateCustomer(formData: FormData) {
 }
 
 export async function deleteCustomer(formData: FormData) {
-  await requireStaffSession();
-
+  // Audit 2026-12 (DATA-01): Dirección only, and never a customer with wine history.
+  const session = await requireAdminSession();
   const id = String(formData.get("id") || "");
-  if (!id) throw new Error("Cliente inválido.");
-
-  const projectIds = (
-    await prisma.wineProject.findMany({ where: { customerId: id }, select: { id: true } })
-  ).map((p) => p.id);
-  const byProject = { projectId: { in: projectIds } };
-
-  // No hay borrado en cascada en el esquema: se elimina todo en orden de dependencias.
-  await prisma.$transaction([
-    prisma.labControl.deleteMany({ where: { operation: byProject } }),
-    prisma.mediaItem.deleteMany({ where: byProject }),
-    prisma.operation.deleteMany({ where: byProject }),
-    prisma.barrel.deleteMany({ where: byProject }),
-    prisma.projectStage.deleteMany({ where: byProject }),
-    prisma.bottlingRecord.deleteMany({ where: byProject }),
-    prisma.notification.deleteMany({ where: byProject }),
-    prisma.customerMessage.deleteMany({ where: byProject }),
-    prisma.customerStory.deleteMany({ where: byProject }),
-    prisma.wineProject.deleteMany({ where: { customerId: id } }),
-    prisma.user.deleteMany({ where: { customerId: id } }),
-    prisma.customer.delete({ where: { id } }),
-  ]);
-
+  await deleteCustomerIfUnused(id, { type: "staff", id: session.userId, name: session.name });
   revalidatePath("/dashboard/customers");
   redirect("/dashboard/customers");
 }

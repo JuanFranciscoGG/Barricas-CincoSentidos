@@ -29,7 +29,7 @@ npm run dev
 
 `npm run db:setup` runs, in order: `db:migrate` (creates the tables), `db:admins` (the administrator
 login), `db:storage` (creates the private photo bucket) and `db:seed` (reference
-data: operation catalog and Knowledge Layer). Each one can also be run on its own and is safe to
+data: operation catalog, Knowledge Layer, the barrel library and the finance price catalog). Each one can also be run on its own and is safe to
 re-run.
 
 Open http://localhost:3000 (Next prints another port if 3000 is busy). Staff sign in at `/login`.
@@ -42,6 +42,10 @@ with a shared password and one demo project ("El Malbec Demo", barrel `CS-024`).
 `npm test` needs `DIRECT_URL` in `.env`. Each test file creates its own temporary schema in that
 database, applies the migration SQL to it, and drops it afterwards; it never touches `public`.
 Use a development Supabase project for this, not production.
+
+`npm run check` runs everything before a release: types, lint, tests, a production-dependency audit
+(fails on critical) and the production build. The December 2026 audit (findings, fixes, production
+checklist, in Spanish) is in `docs/auditoria-2026-12/`.
 
 ### Staff logins
 
@@ -71,6 +75,10 @@ regenerating migrations.
 prisma/schema.prisma        Data model — see the discovery doc §07 and §21
 prisma/seed.ts               Reference data (+ demo data with SEED_DEMO=1)
 prisma/set-admins.ts         Administrator logins
+prisma/barrel-library*.ts    Researched cooperages/models/aliases (`npm run db:library`)
+src/lib/barrel-library/      Barrel identification + "Conocé tu barrica" story (docs/biblioteca-barricas.md)
+prisma/finance-catalog.ts    Finance price catalog, templates, payment methods (`npm run db:finance`)
+src/lib/finance/             Finanzas y cobranzas: money/rules, service, queries, XLSX export (docs/finanzas.md)
 prisma/setup-storage.ts      Creates the private photo bucket
 src/lib/                     Server-only: prisma client, file storage, session,
                               auth guards, enums, the
@@ -88,7 +96,10 @@ src/proxy.ts                 Coarse auth gate (Next's renamed "middleware")
 **Working end-to-end:** auth, the mobile-first quick-log flow, customers, projects,
 barrels, stages, the operation-type library, the Knowledge Layer (schema + resolver +
 staff authoring screen), the public barrel page (`/wine/[token]`), barrel owners and PINs,
-barrel notes, and bottling-record creation from the staff side.
+barrel notes, bottling-record creation from the staff side, and the barrel library
+(Conocimiento → Biblioteca de barricas; customer section «Conocé tu barrica»), and «Finanzas y
+cobranzas» (Finanzas tab: price catalog, templates, charges, payments, payment requests, forecast,
+Excel export; customer panel «Información financiera» with `FINANCE_SOURCE=database`).
 
 **Deliberately not built yet** (see the discovery doc's MVP scope, §18): Knowledge
 Pairing admin UI (the one seeded pairing works; creating new pairings currently needs a
