@@ -54,9 +54,6 @@ export interface WineGuidance {
 const COMBINING = /[̀-ͯ]/g;
 const fold = (s: string) => s.normalize("NFD").replace(COMBINING, "").toLowerCase().trim();
 
-const ordinal = (n: number) =>
-  ["primer", "segundo", "tercer", "cuarto", "quinto", "sexto", "séptimo", "octavo", "noveno", "décimo"][n - 1] ?? `${n}.º`;
-
 function monthsLabel(days: number): string {
   const months = Math.floor(days / 30.44);
   if (months < 1) return days === 1 ? "un día" : `${days} días`;
@@ -98,13 +95,8 @@ export function composeWineChapter(wine: WineContext, guide: WineGuidance): stri
     paragraphs.push(`El fabricante la propone para: ${lowerFirst(guide.recommendedWines)}.`);
   }
 
-  if (wine.useNumber !== null && wine.useNumber >= 1) {
-    paragraphs.push(
-      wine.useNumber === 1
-        ? `Es el primer vino que esta barrica cría en Cinco Sentidos. En general, una barrica cede más aromas y taninos en sus primeros usos.`
-        : `Es el ${ordinal(wine.useNumber)} vino que esta barrica cría en Cinco Sentidos. Con cada uso, una barrica suele ceder menos aromas y taninos propios y gana protagonismo el intercambio lento con el aire.`
-    );
-  }
+  // No statement about how many wines this barrel has aged: the app only knows the productions
+  // recorded here, not the barrel's real history, so any "first wine" claim could be false.
 
   paragraphs.push(
     "Todo esto describe lo que la barrica puede aportar, no un resultado garantizado: el vino final depende también de la uva, del tiempo de crianza, de los usos previos de la barrica, de la cava y de las decisiones de nuestro equipo enológico."

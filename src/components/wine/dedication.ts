@@ -14,6 +14,9 @@ export interface DedicationData {
   createdAt: string;
 }
 
+/** Official store, as encoded in the QR the winery provided (public/brand/tienda-qr.png). Keep both in sync. */
+export const STORE_URL = "https://cincosentidos.ar/";
+
 export function loadImg(src: string): Promise<HTMLImageElement | null> {
   return new Promise((res) => {
     const i = new Image();
@@ -103,7 +106,14 @@ export async function drawDedication(g: DedicationData): Promise<Blob> {
     if (i) y += 52;
     x.fillText(l, M, y);
   });
-  const blockTop = H - M - 300;
+  // Bottom of the card, from the bottom up: store strip (last thing on the card), a hairline,
+  // the "dedicada el" lines, then the wine facts. Without the QR asset, the original layout.
+  const qr = await loadImg("/brand/tienda-qr.png");
+  const qw = 112;
+  const qh = qr ? Math.round((qr.height / qr.width) * qw) : 0;
+  const qTop = H - M + 20 - qh;
+  const fy = qr ? qTop - 42 : H - M + 4;
+  const blockTop = qr ? fy - 72 - 224 : H - M - 300;
   if (g.message) {
     y += 64;
     x.fillStyle = WINE;
@@ -152,7 +162,6 @@ export async function drawDedication(g: DedicationData): Promise<Blob> {
     ls("0px");
     x.fillText(v, cx, cy + 82);
   });
-  const fy = H - M + 4;
   x.fillStyle = MUTED;
   x.font = "italic 23px Georgia, serif";
   x.fillText("Hay vinos que se disfrutan más cuando se comparten.", M, fy);
@@ -164,6 +173,23 @@ export async function drawDedication(g: DedicationData): Promise<Blob> {
     fy - 40
   );
   ls("0px");
+
+  // Store strip: the winery's official QR as provided (no box or effects), bottom-right, with clear
+  // cream space around it so it still scans; the two lines sit to its left, centred on it.
+  if (qr) {
+    x.fillStyle = "rgba(43,39,37,.22)";
+    x.fillRect(M, qTop - 20, W - 2 * M, 1);
+    x.imageSmoothingEnabled = true;
+    x.imageSmoothingQuality = "high";
+    x.drawImage(qr, W - M - qw, qTop, qw, qh);
+    const mid = qTop + qh / 2;
+    x.fillStyle = INK;
+    x.font = "italic 21px Georgia, serif";
+    x.fillText("El comienzo de nuevos descubrimientos.", M, mid - 4);
+    x.fillStyle = MUTED;
+    x.font = "400 16px Archivo, sans-serif";
+    x.fillText("Descubrí nuestros vinos en la tienda oficial.", M, mid + 24);
+  }
   return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error("blob"))), "image/png"));
 }
 

@@ -167,6 +167,15 @@ export async function updateAssignmentPermissions(
  * below are conditional single statements; PostgreSQL runs concurrent statements side by side, so
  * without this row lock two simultaneous requests could both pass the "is there stock left" check.
  */
+/**
+ * While the wine is still aging (no bottling record yet) owners may already
+ * dedicate bottles: each gift is a promise fulfilled once the wine is bottled.
+ * Until then the barrel counts as holding this many bottles, so promises can
+ * never outgrow a realistic bottling. Internal only: never shown to customers.
+ * Once bottled, the real bottle count applies.
+ */
+export const PRE_BOTTLING_CAP = 150;
+
 async function lockProjectForBarrel(tx: Prisma.TransactionClient, barrelId: string) {
   await tx.$queryRaw`SELECT p."id" FROM "WineProject" p JOIN "Barrel" b ON b."projectId" = p."id" WHERE b."id" = ${barrelId} FOR UPDATE OF p`;
 }
@@ -189,7 +198,7 @@ export async function setAllocation(assignmentId: string, allocation: number, ac
     UPDATE "BarrelOwnership" SET "allocation" = ${allocation}
     WHERE "id" = ${assignmentId} AND "endedAt" IS NULL
       AND (${allocation} = 0 OR ${allocation} >= (SELECT COUNT(*) FROM "Gift" g WHERE g."assignmentId" = "BarrelOwnership"."id" AND g."status" = 'completed'))
-      AND COALESCE((SELECT "bottleCount" FROM "BottlingRecord" WHERE "projectId" = ${a.barrel.projectId} ORDER BY "bottlingDate" DESC, "createdAt" DESC LIMIT 1), 0)
+      AND COALESCE((SELECT "bottleCount" FROM "BottlingRecord" WHERE "projectId" = ${a.barrel.projectId} ORDER BY "bottlingDate" DESC, "createdAt" DESC LIMIT 1), ${PRE_BOTTLING_CAP}::int)
           >= ${allocation}
              + (SELECT COALESCE(SUM(o2."allocation"), 0) FROM "BarrelOwnership" o2 JOIN "Barrel" b2 ON b2."id" = o2."barrelId"
                  WHERE b2."projectId" = ${a.barrel.projectId} AND o2."endedAt" IS NULL AND o2."id" <> ${assignmentId})
@@ -200,7 +209,7 @@ export async function setAllocation(assignmentId: string, allocation: number, ac
     const gifted = await prisma.gift.count({ where: { assignmentId, status: "completed" } });
     if (allocation < gifted) throw new OwnerError("conflict", `Este dueño ya dedicó ${gifted} ${gifted === 1 ? "botella" : "botellas"}: la asignación no puede ser menor.`);
     const inv = await getInventory(a.barrelId);
-    throw new OwnerError("conflict", `Excede el inventario: el máximo para este dueño es ${inv.unallocated + a.allocation} (hay ${inv.total} botellas embotelladas en total).`);
+    throw new OwnerError("conflict", inv.bottled ? `Excede el inventario: el máximo para este dueño es ${inv.unallocated + a.allocation} (hay ${inv.total} botellas embotelladas en total).` : `Excede el máximo para este dueño mientras el vino está en crianza: ${inv.unallocated + a.allocation}.`);
   }
   await audit(actor, "allocation.changed", { type: "Barrel", id: a.barrelId }, { ownerId: a.ownerId, assignmentId, from: a.allocation, to: allocation });
 }
@@ -420,7 +429,7 @@ export async function getInventory(barrelId: string) {
     prisma.gift.count({ where: { projectId: barrel.projectId, status: "completed" } }),
     prisma.gift.groupBy({ by: ["assignmentId"], where: { barrelId, status: "completed" }, _count: { _all: true } }),
   ]);
-  const total = bottling?.bottleCount ?? 0;
+  const total = bottling?.bottleCount ?? PRE_BOTTLING_CAP;
   const giftsBy = new Map(grouped.map((g) => [g.assignmentId, g._count._all]));
   const committed = (projectAllocs._sum.allocation ?? 0) + orphanGifts;
   // Allocation 0 = no personal limit: that owner dedicates from the barrel's bottles
@@ -512,13 +521,13 @@ export async function createGift(auth: { barrelId: string; sessionVersion: numbe
         AND (
           (bo."allocation" > 0 AND bo."allocation" > (SELECT COUNT(*) FROM "Gift" g WHERE g."assignmentId" = bo."id" AND g."status" = 'completed'))
           OR (bo."allocation" = 0 AND
-            COALESCE((SELECT "bottleCount" FROM "BottlingRecord" WHERE "projectId" = b."projectId" ORDER BY "bottlingDate" DESC, "createdAt" DESC LIMIT 1), 0)
+            COALESCE((SELECT "bottleCount" FROM "BottlingRecord" WHERE "projectId" = b."projectId" ORDER BY "bottlingDate" DESC, "createdAt" DESC LIMIT 1), ${PRE_BOTTLING_CAP}::int)
             - (SELECT COUNT(*) FROM "Gift" WHERE "projectId" = b."projectId" AND "status" = 'completed')
             - (SELECT COALESCE(SUM(GREATEST(o2."allocation" - (SELECT COUNT(*) FROM "Gift" g2 WHERE g2."assignmentId" = o2."id" AND g2."status" = 'completed'), 0)), 0)
                  FROM "BarrelOwnership" o2 JOIN "Barrel" b2 ON b2."id" = o2."barrelId"
                  WHERE b2."projectId" = b."projectId" AND o2."endedAt" IS NULL AND o2."allocation" > 0) > 0)
         )
-        AND COALESCE((SELECT "bottleCount" FROM "BottlingRecord" WHERE "projectId" = b."projectId" ORDER BY "bottlingDate" DESC, "createdAt" DESC LIMIT 1), 0)
+        AND COALESCE((SELECT "bottleCount" FROM "BottlingRecord" WHERE "projectId" = b."projectId" ORDER BY "bottlingDate" DESC, "createdAt" DESC LIMIT 1), ${PRE_BOTTLING_CAP}::int)
             > (SELECT COUNT(*) FROM "Gift" WHERE "projectId" = b."projectId" AND "status" = 'completed')`;
     });
   } catch (e) {

@@ -161,3 +161,16 @@ describe("finance invariants, independently computed (audit)", () => {
     assert.equal(await svc.creditOf(prisma, ownerId, "ARS"), 0);
   });
 });
+
+describe("transaction time limit (FIN-03)", () => {
+  // A payment request failed with a misleading foreign-key error when its transaction passed Prisma's
+  // 5 s default on a slow / cold connection. Transactions now get 20 s by default.
+  it("a transaction slower than the old 5 s limit still commits", async () => {
+    const before = await prisma.finPaymentMethod.count();
+    await prisma.$transaction(async (tx) => {
+      await tx.$executeRawUnsafe("SELECT pg_sleep(6)");
+      await tx.finPaymentMethod.create({ data: { name: `Lento ${key()}` } });
+    });
+    assert.equal(await prisma.finPaymentMethod.count(), before + 1);
+  });
+});

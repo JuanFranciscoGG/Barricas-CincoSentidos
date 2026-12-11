@@ -15,13 +15,6 @@ export interface TechRow {
   value: string;
 }
 
-export interface StorySource {
-  title: string;
-  url: string;
-  publisher: string | null;
-  secondary: boolean;
-}
-
 /** Everything the customer section needs — and nothing internal (no notes, no confidence levels). */
 export interface BarrelStory {
   cooperageName: string;
@@ -34,7 +27,6 @@ export interface BarrelStory {
   manufactureYear: number | null;
   chapters: StoryChapter[];
   technical: TechRow[];
-  sources: StorySource[];
 }
 
 const VISIBLE_IDENTIFICATION = ["verified", "partial"];
@@ -56,7 +48,7 @@ export async function resolveBarrelStory(
 ): Promise<BarrelStory | null> {
   const includeDrafts = Boolean(opts.includeDrafts);
   const visible = (status: string) => (includeDrafts ? status !== "hidden" : status === "published");
-  const withContent = { chapters: true, sources: true } as const;
+  const withContent = { chapters: true } as const;
 
   const barrel = await prisma.barrel.findUnique({
     where: { id: barrelId },
@@ -88,11 +80,12 @@ export async function resolveBarrelStory(
   ];
 
   const chapters: StoryChapter[] = [];
-  for (const key of ["origin", "wood", "craft", "special"] as const) {
+  // "El arte de fabricar una barrica" (craft) is not shown to customers; staff still keep it in the library.
+  for (const key of ["origin", "wood", "special"] as const) {
     // "What makes it special" is about the model: never borrowed from the cooperage.
     const pool = key === "special" ? layers.filter((l) => l.level !== "cooperage") : layers;
     const body = pickChapter(key, pool, includeDrafts);
-    if (body) chapters.push({ key, title: CHAPTER_LABELS[key], paragraphs: split(body) });
+    if (body) chapters.push({ key, title: customerTitle(key, chapters.length + 1), paragraphs: split(body) });
   }
 
   if (wine) {
@@ -104,7 +97,7 @@ export async function resolveBarrelStory(
       sensoryGoals: model?.sensoryGoals ?? null,
       makerNote,
     });
-    chapters.push({ key: "wine", title: CHAPTER_LABELS.wine, paragraphs, perProduction: true });
+    chapters.push({ key: "wine", title: customerTitle("wine", chapters.length + 1), paragraphs, perProduction: true });
   }
 
   const technical: TechRow[] = [];
@@ -137,13 +130,6 @@ export async function resolveBarrelStory(
   add("Técnicas", cooperage.techniques);
   add("Innovaciones", cooperage.innovations);
 
-  const seen = new Set<string>();
-  const sources: StorySource[] = [];
-  for (const s of [...(variant?.sources ?? []), ...(model?.sources ?? []), ...(family?.sources ?? []), ...cooperage.sources]) {
-    if (seen.has(s.url) || !/^https:\/\//.test(s.url)) continue;
-    seen.add(s.url);
-    sources.push({ title: s.title, url: s.url, publisher: s.publisher, secondary: s.kind !== "official" });
-  }
 
   return {
     cooperageName: cooperage.name,
@@ -155,7 +141,6 @@ export async function resolveBarrelStory(
     manufactureYear: barrel.manufactureYearConfirmed ? barrel.manufactureYear : null,
     chapters,
     technical,
-    sources,
   };
 }
 
@@ -168,4 +153,9 @@ export async function productionUseNumber(barrelId: string, projectId: string): 
   });
   const i = rows.findIndex((r) => r.id === projectId);
   return i === -1 ? null : i + 1;
+}
+
+/** Chapter title numbered by its position among the chapters actually shown ("1 · …", "2 · …"). */
+function customerTitle(key: keyof typeof CHAPTER_LABELS, position: number): string {
+  return `${position} · ${CHAPTER_LABELS[key].replace(/^\d+\s*·\s*/, "")}`;
 }

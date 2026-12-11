@@ -126,9 +126,10 @@ describe("customer story", () => {
     assert.equal(s.cooperageName, "Tonnellerie Nadalié");
     assert.equal(s.modelName, "Perle Blanche");
     assert.equal(s.variantName, "Fruité");
-    assert.deepEqual(s.chapters.map((c) => c.key), ["origin", "wood", "craft", "special", "wine"]);
+    assert.deepEqual(s.chapters.map((c) => c.key), ["origin", "wood", "special", "wine"]);
+    assert.deepEqual(s.chapters.map((c) => c.title.split(" · ")[0]), ["1", "2", "3", "4"]);
     assert.match(s.chapters.find((c) => c.key === "special")!.paragraphs.join(" "), /versión Fruité/);
-    assert.ok(s.sources.length > 0 && s.sources.every((src) => src.url.startsWith("https://")));
+    assert.equal("sources" in s, false); // sources stay staff-only
     const json = JSON.stringify(s);
     assert.doesNotMatch(json, /internalNotes|Discrepancia|discrepancia|confianza/);
     // Year from the inventory is only a candidate: hidden until confirmed.
@@ -175,7 +176,8 @@ describe("customer story", () => {
   it("chapter 5 follows the active production while earlier wines are kept", async () => {
     const x = await barrel("SM ICONO ELEGANCE 19");
     const first = await story.resolveBarrelStory(x.barrel.id, wine("Malbec", await story.productionUseNumber(x.barrel.id, x.project.id)));
-    assert.match(first!.chapters.at(-1)!.paragraphs.join(" "), /Malbec 2024[\s\S]*primer vino/);
+    assert.match(first!.chapters.at(-1)!.paragraphs.join(" "), /Malbec 2024/);
+    assert.doesNotMatch(first!.chapters.at(-1)!.paragraphs.join(" "), /primer vino|vino que esta barrica cría/);
 
     const second = await prisma.wineProject.create({
       data: { customerId: x.customer.id, name: "Segundo", variety: "Cabernet Franc", vintage: 2025, startDate: new Date(2025, 4, 1), barrelId: x.barrel.id },
@@ -184,7 +186,7 @@ describe("customer story", () => {
     const now = await story.resolveBarrelStory(x.barrel.id, wine("Cabernet Franc", await story.productionUseNumber(x.barrel.id, second.id)));
     const text = now!.chapters.at(-1)!.paragraphs.join(" ");
     assert.match(text, /Cabernet Franc/);
-    assert.match(text, /segundo vino/);
+    assert.doesNotMatch(text, /segundo vino|vino que esta barrica cría/);
     assert.doesNotMatch(text, /Malbec/);
     // The barrel knowledge itself did not change, and the first wine is still linked.
     assert.equal(now!.modelName, first!.modelName);

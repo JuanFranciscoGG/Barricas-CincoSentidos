@@ -309,7 +309,7 @@ async function main() {
       { label: "Marida bien con", value: "Asado y carnes rojas a la parrilla" },
     ],
     narrative:
-      "El Malbec llegó a Mendoza desde el suroeste de Francia en algún momento entre 1853 y 1868 (las fuentes no coinciden en la fecha exacta), traído para fundar una escuela agrícola — y durante casi un siglo largo fue apenas una uva de mezcla, valorada por su color más que por su carácter. Su salto a cepa insignia es reciente, de las últimas tres décadas, de la mano de la altura y el sol seco de Mendoza, donde hoy Argentina produce cerca de dos tercios del Malbec del mundo. Da vinos de color intenso, taninos redondos y una fruta madura y generosa — ciruela, mora, un toque floral — que sirve de base antes de que el origen específico y la crianza terminen de darle forma: el mismo Malbec puede salir más fresco y floral en el Valle de Uco, o más denso y especiado en Luján de Cuyo.",
+      "El Malbec llegó a Mendoza desde el suroeste de Francia a mediados del siglo XIX, traído para fundar una escuela agrícola — y durante casi un siglo largo fue apenas una uva de mezcla, valorada por su color más que por su carácter. Su salto a cepa insignia es reciente, de las últimas tres décadas, de la mano de la altura y el sol seco de Mendoza, donde hoy Argentina produce cerca de dos tercios del Malbec del mundo. Da vinos de color intenso, taninos redondos y una fruta madura y generosa — ciruela, mora, un toque floral — que sirve de base antes de que el origen específico y la crianza terminen de darle forma: el mismo Malbec puede salir más fresco y floral en el Valle de Uco, o más denso y especiado en Luján de Cuyo.",
     sources: [
       { label: "Wikipedia — Malbec", url: "https://en.wikipedia.org/wiki/Malbec" },
       { label: "Shades of Grape — Malbec, the immigrant grape", url: "https://www.shadesofgrape.ca/p/malbec-the-immigrant-grape-that-conquered" },
@@ -378,7 +378,7 @@ async function main() {
       { label: "Uso típico", value: "En mezcla, muchas veces junto al Merlot" },
     ],
     narrative:
-      "El Ancellotta es una uva italiana de Emilia-Romaña, tradicionalmente usada en pequeñas proporciones dentro de mezclas de Lambrusco para darles más color. En Argentina es una variedad menor pero real: según cifras oficiales del INV, en 2022 había unas 2.400 hectáreas plantadas —la mayoría en Mendoza— y esa superficie viene creciendo con fuerza en la última década. No es una cepa pensada para lucirse sola: su piel altísima en pigmento la vuelve un color casi tinta, y por eso se usa sobre todo para sumarle profundidad y color a mezclas con otras variedades, más que como protagonista. Cuando aparece en tu vino, es en ese rol — un toque de intensidad, no la columna vertebral del vino.",
+      "El Ancellotta es una uva italiana de Emilia-Romaña, tradicionalmente usada en pequeñas proporciones dentro de mezclas de Lambrusco para darles más color. En Argentina es una variedad menor pero real: en 2022 había unas 2.400 hectáreas plantadas —la mayoría en Mendoza— y esa superficie viene creciendo con fuerza en la última década. No es una cepa pensada para lucirse sola: su piel altísima en pigmento la vuelve un color casi tinta, y por eso se usa sobre todo para sumarle profundidad y color a mezclas con otras variedades, más que como protagonista. Cuando aparece en tu vino, es en ese rol — un toque de intensidad, no la columna vertebral del vino.",
     sources: [
       { label: "Wikipedia — Ancellotta", url: "https://en.wikipedia.org/wiki/Ancellotta" },
       { label: "Uvas Argentinas — Ancellotta (datos INV)", url: "https://uvasargentinas.com.ar/uva-ancellotta-una-variedad-que-produce-mas-vinos-en-argentina/" },
@@ -481,7 +481,7 @@ async function main() {
       { label: "Frente a tueste fuerte", value: "Menos humo y café tostado" },
     ],
     narrative:
-      "El tostado de la barrica se decide con fuego, y es tan importante como la especie de roble: un tueste medio es, según buena parte de la bibliografía del oficio, el punto donde más se desarrollan los compuestos asociados a vainilla y caramelo suave, sin tapar la fruta del vino. Es probablemente el nivel más usado en vinos de calidad, precisamente por ese equilibrio.",
+      "El tostado de la barrica se decide con fuego, y es tan importante como la especie de roble: un tueste medio es el punto donde más se desarrollan los compuestos asociados a vainilla y caramelo suave, sin tapar la fruta del vino. Es probablemente el nivel más usado en vinos de calidad, precisamente por ese equilibrio.",
     sources: [
       { label: "World Cooperage — Toasting chemistry", url: "https://www.worldcooperage.com/toasting-chemistry/" },
       { label: "Decanter — Cooperage, the art of oak ageing", url: "https://www.decanter.com/features/cooperage-the-art-of-oak-ageing-245755/" },

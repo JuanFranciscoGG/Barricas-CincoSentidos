@@ -24,7 +24,7 @@ export default async function PaymentPage({ params }: { params: Promise<{ id: st
       <div>
         <Link href={`/dashboard/finanzas/cuentas/${p.ownerId}`} className="text-sm text-ink-faint hover:text-brass-strong">← Cuenta de {p.ownerName}</Link>
         <h2 className="text-xl font-medium mt-1 flex items-center gap-3">Pago de {formatMoney(p.amountMinor, p.currency)} <PaymentBadge status={p.status} /></h2>
-        <p className="text-sm text-ink-soft">{PAYMENT_SOURCE_LABELS[p.source]}{p.barrelNumber ? ` · desde la barrica ${p.barrelNumber}` : ""}{p.registeredByName ? ` · ${p.registeredByName}` : ""}</p>
+        <p className="text-sm text-ink-soft">{PAYMENT_SOURCE_LABELS[p.source]}{p.barrelNumber ? ` · desde la barrica ${p.barrelNumber}` : ""}{p.registeredByName && p.registeredByName !== PAYMENT_SOURCE_LABELS[p.source] ? ` · ${p.registeredByName}` : ""}</p>
       </div>
       <Card className="p-0"><PaymentTable rows={[p]} perms={new Set([...perms].filter((x) => x !== "payment.confirm"))} /></Card>
 
