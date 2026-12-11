@@ -1,3 +1,4 @@
+import { ActionForm, SubmitButton } from "@/components/ui/ActionForm";
 import Link from "next/link";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -116,7 +117,7 @@ export function SourcesEditor({ target, sources }: { target: Target; sources: So
       </ul>
       <details className="mt-3">
         <summary className="cursor-pointer text-sm text-brass-strong">Agregar fuente</summary>
-        <form action={addSource.bind(null, target)} className="grid sm:grid-cols-2 gap-3 mt-3">
+        <ActionForm action={addSource.bind(null, target)} className="grid sm:grid-cols-2 gap-3 mt-3">
           <Field label="Título" htmlFor={`src-title-${target.id}`}>
             <Input id={`src-title-${target.id}`} name="title" required />
           </Field>
@@ -142,11 +143,11 @@ export function SourcesEditor({ target, sources }: { target: Target; sources: So
             <Input id={`src-sup-${target.id}`} name="supports" />
           </Field>
           <div className="sm:col-span-2">
-            <Button type="submit" size="sm">
+            <SubmitButton size="sm">
               Agregar fuente
-            </Button>
+            </SubmitButton>
           </div>
-        </form>
+        </ActionForm>
       </details>
     </Card>
   );
@@ -178,7 +179,7 @@ export function ChaptersEditor({ target, chapters, keys }: { target: Target; cha
         {keys.map((key) => {
           const row = chapters.find((c) => c.chapter === key);
           return (
-            <form key={key} id={`cap-${key}`} action={saveChapter.bind(null, target, key)} className="flex flex-col gap-2 border-t border-line pt-4">
+            <ActionForm key={key} id={`cap-${key}`} action={saveChapter.bind(null, target, key)} className="flex flex-col gap-2 border-t border-line pt-4">
               <div className="flex items-center justify-between gap-3 flex-wrap">
                 <span className="font-medium">{CHAPTER_LABELS[key]}</span>
                 {row ? <StatusBadge status={row.status} /> : <Badge>Sin texto</Badge>}
@@ -189,11 +190,11 @@ export function ChaptersEditor({ target, chapters, keys }: { target: Target; cha
                 <div className="w-44">
                   <LibraryStatusSelect id={`cap-status-${target.id}-${key}`} value={row?.status ?? "draft"} />
                 </div>
-                <Button type="submit" size="sm" variant="secondary">
+                <SubmitButton size="sm" variant="secondary">
                   Guardar capítulo
-                </Button>
+                </SubmitButton>
               </div>
-            </form>
+            </ActionForm>
           );
         })}
       </div>

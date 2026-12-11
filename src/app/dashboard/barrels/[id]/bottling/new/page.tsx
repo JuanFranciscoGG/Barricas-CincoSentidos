@@ -1,7 +1,7 @@
+import { ActionForm, SubmitButton } from "@/components/ui/ActionForm";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { Field, Input, Select, Textarea } from "@/components/ui/Field";
-import { Button } from "@/components/ui/Button";
 import { createBottlingRecord } from "@/lib/actions/bottling";
 import { LABEL_STATUSES, LABEL_STATUS_LABELS, type LabelStatus } from "@/lib/enums";
 import { resolveAdminProduction } from "@/lib/productions";
@@ -46,7 +46,7 @@ export default async function NewBottlingPage({
         cliente.
       </p>
 
-      <form action={createBottlingRecord} className="flex flex-col gap-4">
+      <ActionForm action={createBottlingRecord} className="flex flex-col gap-4">
         <input type="hidden" name="projectId" value={project.id} />
 
         <Field label="Fecha de embotellado" htmlFor="bottlingDate">
@@ -97,10 +97,10 @@ export default async function NewBottlingPage({
           <Textarea id="notes" name="notes" rows={3} />
         </Field>
 
-        <Button type="submit" size="md" className="py-3.5 text-base mt-1">
+        <SubmitButton size="md" className="py-3.5 text-base mt-1">
           Registrar embotellado
-        </Button>
-      </form>
+        </SubmitButton>
+      </ActionForm>
     </div>
   );
 }

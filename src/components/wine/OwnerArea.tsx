@@ -11,7 +11,7 @@ import {
   type OwnerPanel,
   type OwnerStatus,
 } from "@/lib/actions/owner";
-import { drawDedication, dedicationFileName, type DedicationData } from "@/components/wine/dedication";
+import { drawDedication, dedicationFileName, STORE_URL, type DedicationData } from "@/components/wine/dedication";
 
 export interface WineFacts {
   name: string;
@@ -41,7 +41,7 @@ const btnLight = { background: "var(--cs-cream)", color: "var(--cs-ink)", paddin
  * actions that return nothing unless a valid owner session exists, and every
  * save/gift is re-authorized on the server.
  */
-export function OwnerArea({ token, wine }: { token: string; wine: WineFacts }) {
+export function OwnerArea({ token, wine, stateLabel = "En crianza" }: { token: string; wine: WineFacts; stateLabel?: string }) {
   const router = useRouter();
   const [status, setStatus] = useState<OwnerStatus | null>(null);
   const [modal, setModal] = useState<Modal>(null);
@@ -120,23 +120,30 @@ export function OwnerArea({ token, wine }: { token: string; wine: WineFacts }) {
         {owner && (
           <>
             <div style={{ marginTop: 28, borderTop: "2px solid rgba(243,235,224,.75)", paddingTop: 14 }} className="grid grid-cols-2">
+              {owner.inventory.bottled ? (
+                <div>
+                  <div className="cs-sans" style={{ ...label, color: "rgba(243,235,224,.72)" }}>{owner.inventory.estimated ? "BOTELLAS ESTIMADAS" : "BOTELLAS DE LA BARRICA"}</div>
+                  <div style={{ marginTop: 6, fontSize: 40, lineHeight: 1 }}>{owner.inventory.total}</div>
+                </div>
+              ) : (
+                <div>
+                  <div className="cs-sans" style={{ ...label, color: "rgba(243,235,224,.72)" }}>TU VINO</div>
+                  <div style={{ marginTop: 6, fontSize: 40, lineHeight: 1 }}>{stateLabel}</div>
+                </div>
+              )}
               <div>
-                <div className="cs-sans" style={{ ...label, color: "rgba(243,235,224,.72)" }}>{owner.inventory.estimated ? "BOTELLAS ESTIMADAS" : "BOTELLAS DE LA BARRICA"}</div>
-                <div style={{ marginTop: 6, fontSize: 40, lineHeight: 1 }}>{owner.inventory.total}</div>
-              </div>
-              <div>
-                <div className="cs-sans" style={{ ...label, color: "rgba(243,235,224,.72)" }}>YA DEDICADAS</div>
+                <div className="cs-sans" style={{ ...label, color: "rgba(243,235,224,.72)" }}>{owner.inventory.bottled ? "YA DEDICADAS" : "YA PROMETIDAS"}</div>
                 <div style={{ marginTop: 6, fontSize: 40, lineHeight: 1 }}>{owner.inventory.giftedTotal}</div>
               </div>
             </div>
             {owner.givers.length > 0 && (
               <div style={{ marginTop: 22 }}>
-                <div className="cs-sans" style={{ ...label, color: "rgba(243,235,224,.72)" }}>DISPONIBLES POR DUEÑO</div>
+                <div className="cs-sans" style={{ ...label, color: "rgba(243,235,224,.72)" }}>{owner.inventory.bottled ? "DISPONIBLES POR DUEÑO" : "PROMESAS POR DUEÑO"}</div>
                 {owner.givers.map((g) => (
                   <div key={g.ownerId} className="flex justify-between gap-4" style={{ padding: "10px 0", borderBottom: "1px solid rgba(243,235,224,.2)" }}>
                     <span style={{ fontSize: 20 }}>{g.name}</span>
                     <span className="cs-sans" style={{ fontSize: 13, color: "rgba(243,235,224,.85)" }}>
-                      {g.unlimited ? `${g.remaining} disponibles` : `${g.remaining} de ${g.allocation}`}
+                      {g.unlimited ? (owner.inventory.bottled ? `${g.remaining} disponibles` : `${g.gifted} ${g.gifted === 1 ? "prometida" : "prometidas"}`) : `${g.remaining} de ${g.allocation}`}
                     </span>
                   </div>
                 ))}
@@ -144,7 +151,7 @@ export function OwnerArea({ token, wine }: { token: string; wine: WineFacts }) {
             )}
             {!owner.inventory.bottled && (
               <p style={{ marginTop: 16, fontSize: 16, color: "rgba(243,235,224,.85)" }}>
-                Tu vino todavía está en crianza. Cuando la bodega registre el embotellado vas a poder dedicar botellas.
+                Tu vino todavía está en crianza, pero ya podés regalar botellas: cada dedicatoria queda como una promesa y la botella se entrega cuando el vino esté embotellado.
               </p>
             )}
             <div className="flex flex-wrap gap-3" style={{ marginTop: 28 }}>
@@ -399,7 +406,9 @@ function GiftDialog({
 
   async function share() {
     if (!final) return;
-    const text = `${final.recipient}, te dediqué una botella de ${wine.name}, de mi barrica en Cinco Sentidos.`;
+    const text = `${final.recipient}, te dediqué una botella de ${wine.name}, de mi barrica en Cinco Sentidos.
+
+Descubrí sus vinos en la tienda oficial: ${STORE_URL}`;
     let file: File | null = null;
     try {
       file = new File([final.blob], dedicationFileName(final.recipient), { type: "image/png" });
@@ -451,7 +460,7 @@ function GiftDialog({
                       <span style={{ fontSize: 22 }}>{g.name}</span>
                     </span>
                     <span className="cs-sans" style={{ fontSize: 12, color: "var(--cs-ink-soft)" }}>
-                      {empty ? "sin botellas" : g.unlimited ? `${g.remaining} disponibles` : `${g.remaining} de ${g.allocation} disponibles`}
+                      {empty ? "sin botellas" : g.unlimited ? (owner.inventory.bottled ? `${g.remaining} disponibles` : "en crianza") : `${g.remaining} de ${g.allocation} disponibles`}
                     </span>
                   </button>
                 );
@@ -500,7 +509,8 @@ function GiftDialog({
           <div style={{ marginTop: 20, padding: "16px 18px", background: "var(--cs-cream)", border: "1px solid var(--cs-line-strong)" }}>
             <div className="cs-eyebrow cs-eyebrow--wine">QUÉ SIGNIFICA</div>
             <p style={{ margin: "8px 0 0", fontSize: 16, lineHeight: 1.55, color: "#3e3834" }}>
-              Se descuenta <strong>una</strong> botella {giver?.unlimited ? "de la barrica" : <>de la asignación de <strong>{giver?.name}</strong></>} ({giver?.remaining} → {(giver?.remaining ?? 1) - 1}) y queda registrada a nombre de {name.trim()}, dedicada por {giver?.name}. Es una dedicatoria digital: no organiza envío ni retiro, y no se puede deshacer desde acá.
+              {!owner.inventory.bottled && <>Es una <strong>promesa de regalo</strong>: el vino todavía está en crianza y la botella se entrega cuando esté embotellado. </>}
+              Se descuenta <strong>una</strong> botella {giver?.unlimited ? "de la barrica" : <>de la asignación de <strong>{giver?.name}</strong></>}{giver?.unlimited && !owner.inventory.bottled ? "" : ` (${giver?.remaining} → ${(giver?.remaining ?? 1) - 1})`} y queda registrada a nombre de {name.trim()}, dedicada por {giver?.name}. Es una dedicatoria digital: no organiza envío ni retiro, y no se puede deshacer desde acá.
             </p>
           </div>
           {error && <p role="alert" className="cs-sans" style={{ margin: "14px 0 0", fontSize: 13, color: "var(--cs-wine)" }}>{error}</p>}
@@ -525,7 +535,10 @@ function GiftDialog({
               La botella está dedicada a {final.recipient}.
             </h3>
             <p style={{ margin: "14px 0 0", fontSize: 16, lineHeight: 1.55, color: "var(--cs-ink-soft)" }}>
-              A {giver?.name} le quedan {remainingAfter ?? 0} {remainingAfter === 1 ? "botella" : "botellas"}. Descargá la dedicatoria o compartila por WhatsApp.
+              {giver?.unlimited && !owner.inventory.bottled
+                ? "La botella se entrega cuando el vino esté embotellado. "
+                : `A ${giver?.name} le quedan ${remainingAfter ?? 0} ${remainingAfter === 1 ? "botella" : "botellas"}. `}
+              Descargá la dedicatoria o compartila por WhatsApp.
             </p>
             <div className="flex flex-col gap-2.5" style={{ marginTop: 24 }}>
               <button onClick={share} className="cs-sans inline-flex items-center justify-between gap-4 active:scale-[.98]" style={{ ...btnDark, background: "var(--cs-wine)", color: "var(--cs-cream)" }}>COMPARTIR POR WHATSAPP <span>↗</span></button>

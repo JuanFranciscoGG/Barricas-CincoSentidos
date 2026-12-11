@@ -24,8 +24,14 @@ function createClient() {
   // Tests only: hand-written SQL (`$executeRaw`) uses unqualified table names, so point those at the
   // test schema too. Requires a session-mode connection (see test-db.ts).
   if (schema) pool.on("connect", (client) => void client.query(`SET search_path TO "${schema}"`));
-  return new PrismaClient({ adapter: new PrismaPg(pool, schema ? { schema } : undefined) });
+  return new PrismaClient({ adapter: new PrismaPg(pool, schema ? { schema } : undefined), transactionOptions: TRANSACTION_OPTIONS });
 }
+
+// Prisma's default (5 s) is too short for a remote database: a transaction of ~10 round trips to
+// Supabase (São Paulo) on a cold connection can pass it. When it expires mid-way, Prisma rolls back
+// and the remaining statements fail with misleading errors (seen: a foreign-key error creating a
+// payment request). Calls that need longer still pass their own options (bulk charges: 60 s).
+export const TRANSACTION_OPTIONS = { maxWait: 10_000, timeout: 20_000 } as const;
 
 type Client = ReturnType<typeof createClient>;
 const globalForPrisma = globalThis as unknown as { prisma?: Client };

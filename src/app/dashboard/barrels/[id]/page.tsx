@@ -1,3 +1,4 @@
+import { ActionForm, SubmitButton } from "@/components/ui/ActionForm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
@@ -31,11 +32,11 @@ export default async function BarrelDetailPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ logged?: string; nueva?: string; produccion?: string }>;
+  searchParams: Promise<{ logged?: string; nueva?: string; produccion?: string; cargos?: string; plantilla?: string; omitidos?: string; motivo?: string; creada?: string }>;
 }) {
   const staff = await requireStaffSession();
   const { id: barrelId } = await params;
-  const { logged, nueva, produccion } = await searchParams;
+  const { logged, nueva, produccion, cargos, plantilla, omitidos, motivo, creada } = await searchParams;
   const base = barrelPath(barrelId);
 
   // The barrel's current wine, or one of its previous wines (?produccion=). An id
@@ -90,6 +91,32 @@ export default async function BarrelDetailPage({
       {nueva && (
         <div className="rounded-md bg-sev-low-bg text-sev-low px-4 py-2.5 text-sm">
           Nueva producción iniciada. El vino anterior quedó en el historial de la barrica con toda su información.
+        </div>
+      )}
+      {cargos !== undefined && cargos !== "0" && (
+        <div className="rounded-md bg-sev-low-bg text-sev-low px-4 py-2.5 text-sm">
+          Se generaron {cargos} cargo(s) automáticos{plantilla ? ` con la plantilla «${plantilla}»` : ""}. Lo que vence más adelante
+          (mantenimiento, embotellado) quedó como estimado, con su fecha.
+          {omitidos && <span className="block text-xs mt-1">No se generaron: {omitidos}.</span>}
+          <Link href={`/dashboard/finanzas/movimientos?barrica=${barrelId}`} className="block text-xs underline underline-offset-2 mt-1">
+            Ver los cargos de la barrica
+          </Link>
+        </div>
+      )}
+      {creada && !barrel.pinHash && (
+        <div className="rounded-md border border-brass-strong/40 bg-brass-tint px-4 py-2.5 text-sm flex flex-wrap items-center justify-between gap-2">
+          <span>Último paso: mandale a los dueños el enlace para elegir el PIN de la barrica.</span>
+          <Link href={barrelPath(barrelId, "/pin")} className="text-xs font-semibold uppercase tracking-wide underline underline-offset-2">
+            Generar enlace y mandarlo por WhatsApp →
+          </Link>
+        </div>
+      )}
+      {cargos === "0" && (
+        <div className="rounded-md bg-sev-med-bg text-sev-med px-4 py-2.5 text-sm">
+          No se generaron cargos automáticos{motivo ? `: ${motivo}` : "."}
+          <Link href={`/dashboard/finanzas/plantillas/aplicar?barrica=${barrelId}`} className="block text-xs underline underline-offset-2 mt-1">
+            Aplicar una plantilla a mano
+          </Link>
         </div>
       )}
       {!isCurrent && (
@@ -245,7 +272,7 @@ export default async function BarrelDetailPage({
             El cliente cuenta su historia de palabra — vos la transcribís acá. Se muestra en la
             página pública de la barrica cuando está marcada como visible.
           </p>
-          <form action={updateStory} className="flex flex-col gap-3">
+          <ActionForm action={updateStory} className="flex flex-col gap-3">
             <input type="hidden" name="projectId" value={project.id} />
             <Textarea
               name="text"
@@ -263,10 +290,10 @@ export default async function BarrelDetailPage({
               />
               Mostrar esta historia en la página pública de la barrica
             </label>
-            <Button type="submit" variant="secondary" size="sm" className="self-start">
+            <SubmitButton variant="secondary" size="sm" className="self-start">
               Guardar historia
-            </Button>
-          </form>
+            </SubmitButton>
+          </ActionForm>
         </Card>
 
         {latestBottling && (
@@ -304,13 +331,13 @@ export default async function BarrelDetailPage({
               </li>
             ))}
           </ul>
-          <form action={createStage} className="flex gap-2 mt-4">
+          <ActionForm resetOnSuccess action={createStage} className="flex gap-2 mt-4">
             <input type="hidden" name="projectId" value={project.id} />
             <Input name="name" placeholder="Nueva etapa" className="text-sm" />
-            <Button type="submit" variant="secondary" size="sm">
+            <SubmitButton variant="secondary" size="sm">
               Agregar
-            </Button>
-          </form>
+            </SubmitButton>
+          </ActionForm>
         </Card>
       </div>
 

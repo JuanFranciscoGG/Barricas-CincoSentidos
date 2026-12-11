@@ -61,10 +61,13 @@ export async function getOwnerStatus(token: string): Promise<OwnerStatus> {
     barrelNumber: barrel.number,
     canEditStory: access.assignments.some((a) => a.canEditStory),
     canGift: access.assignments.some((a) => a.canGift),
-    inventory: { total: inventory.total, estimated: inventory.estimated, giftedTotal: inventory.giftedTotal, unallocated: inventory.unallocated, bottled: inventory.bottled },
+    // Before bottling the stock is an internal cap the customer never sees: only whether bottles can still be promised.
+    inventory: inventory.bottled
+      ? { total: inventory.total, estimated: inventory.estimated, giftedTotal: inventory.giftedTotal, unallocated: inventory.unallocated, bottled: true }
+      : { total: 0, estimated: false, giftedTotal: inventory.giftedTotal, unallocated: 0, bottled: false },
     givers: inventory.owners
       .filter((o) => o.ownerActive && o.canGift)
-      .map((o) => ({ ownerId: o.ownerId, name: o.name, allocation: o.allocation, unlimited: o.unlimited, gifted: o.gifted, remaining: o.remaining })),
+      .map((o) => ({ ownerId: o.ownerId, name: o.name, allocation: o.allocation, unlimited: o.unlimited, gifted: o.gifted, remaining: !inventory.bottled && o.unlimited ? Math.min(o.remaining, 1) : o.remaining })),
     story: { text: project.story?.text ?? "", visible: project.story?.visible ?? false },
     gifts: gifts.map((g) => ({ id: g.id, recipientName: g.recipientName, message: g.message, giverName: g.owner.name, createdAt: g.createdAt.toISOString() })),
   };
@@ -127,7 +130,7 @@ export async function giftBottle(token: string, input: { ownerId: string; recipi
       ok: true as const,
       created: result.created,
       giverName: giver?.name ?? "",
-      giverRemaining: giver?.remaining ?? 0,
+      giverRemaining: giver ? (!result.inventory.bottled && giver.unlimited ? Math.min(giver.remaining, 1) : giver.remaining) : 0,
       gift: { id: result.gift.id, recipientName: result.gift.recipientName, message: result.gift.message, createdAt: result.gift.createdAt.toISOString() },
     };
   } catch (e) {

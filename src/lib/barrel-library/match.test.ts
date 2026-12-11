@@ -204,7 +204,7 @@ describe("chapter composition", () => {
       { modelName: "ICÔNE Elegance", recommendedVarieties: null, recommendedWines: "Vinos tintos de alta gama", sensoryGoals: "Sabores ricos y redondos.", makerNote: null }
     ).join(" ");
     assert.match(text, /Malbec 2024 lleva 6 meses/);
-    assert.match(text, /segundo vino/);
+    assert.doesNotMatch(text, /segundo vino|vino que esta barrica cría/); // no claims about the barrel's history
     assert.match(text, /no un resultado garantizado/);
     assert.doesNotMatch(text, /recomienda .* expresamente/);
   });
@@ -220,7 +220,7 @@ describe("chapter composition", () => {
       { modelName: null, recommendedVarieties: null, recommendedWines: null, sensoryGoals: null, makerNote: null }
     ).join(" ");
     assert.match(ended, /pasó 13 meses/);
-    assert.match(ended, /primer vino/);
+    assert.doesNotMatch(ended, /primer vino/);
   });
 
   it("does not repeat the recommendation when the maker note already says it", () => {

@@ -6,6 +6,7 @@ import { requireAdminSession } from "@/lib/auth-guard";
 import { barrelPath } from "@/lib/admin-routes";
 import { ProductionError, startNewProduction } from "@/lib/productions";
 import type { EditState } from "@/lib/actions/project-edit";
+import { applyAutoChargesSafely, autoChargesQuery } from "@/lib/finance/auto-charges";
 
 /**
  * Starts a new wine in an existing barrel. Restricted to Dirección
@@ -27,7 +28,11 @@ export async function startNewProductionAction(barrelId: string, _prev: EditStat
     return { error: "No se pudo iniciar la nueva producción. Probá de nuevo." };
   }
 
+  // The year's charges for the new wine (Dirección can always charge).
+  const charges = await applyAutoChargesSafely(result.projectId, { type: "staff", id: session.userId, name: session.name });
+
   revalidatePath("/dashboard/barrels", "layout");
+  revalidatePath("/dashboard/finanzas", "layout");
   revalidatePath(`/wine/${result.publicToken}`);
-  redirect(`${barrelPath(result.barrelId)}?nueva=1`);
+  redirect(`${barrelPath(result.barrelId)}${autoChargesQuery(charges)}&nueva=1`);
 }

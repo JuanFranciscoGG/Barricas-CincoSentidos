@@ -1,10 +1,10 @@
+import { ActionForm, SubmitButton } from "@/components/ui/ActionForm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DeleteCustomerButton } from "@/components/DeleteCustomerButton";
 import { prisma } from "@/lib/prisma";
 import { Card, CardTitle } from "@/components/ui/Card";
 import { Field, Input, Textarea } from "@/components/ui/Field";
-import { Button } from "@/components/ui/Button";
 import { updateCustomer } from "@/lib/actions/customers";
 import { requireStaffSession } from "@/lib/auth-guard";
 
@@ -35,7 +35,7 @@ export default async function EditCustomerPage({
 
       <Card>
         <CardTitle>Datos del cliente</CardTitle>
-        <form action={updateCustomer} className="flex flex-col gap-3 mt-3">
+        <ActionForm action={updateCustomer} className="flex flex-col gap-3 mt-3">
           <input type="hidden" name="id" value={customer.id} />
           <Field label="Nombre" htmlFor="name">
             <Input id="name" name="name" defaultValue={customer.name} required />
@@ -53,7 +53,7 @@ export default async function EditCustomerPage({
             <Textarea id="notes" name="notes" rows={4} defaultValue={customer.notes ?? ""} />
           </Field>
           <div className="flex gap-3 mt-1">
-            <Button type="submit">Guardar cambios</Button>
+            <SubmitButton>Guardar cambios</SubmitButton>
             <Link
               href={`/dashboard/customers/${customer.id}`}
               className="text-sm text-ink-soft self-center hover:text-brass-strong"
@@ -61,7 +61,7 @@ export default async function EditCustomerPage({
               Cancelar
             </Link>
           </div>
-        </form>
+        </ActionForm>
       </Card>
 
       {session.role === "owner_admin" && (

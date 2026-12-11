@@ -1,10 +1,10 @@
+import { ActionForm, SubmitButton } from "@/components/ui/ActionForm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Field, Input, Select, Textarea } from "@/components/ui/Field";
-import { Button } from "@/components/ui/Button";
 import { requireStaffSession } from "@/lib/auth-guard";
 import { updateKnowledgeEntry } from "@/lib/actions/knowledge";
 import { KNOWLEDGE_STATUS_LABELS, KNOWLEDGE_STATUSES, type KnowledgeStatus } from "@/lib/enums";
@@ -137,7 +137,7 @@ export default async function KnowledgeEntryPage({
           Editar entrada
         </summary>
 
-        <form action={updateKnowledgeEntry} className="flex flex-col gap-4 mt-4">
+        <ActionForm action={updateKnowledgeEntry} className="flex flex-col gap-4 mt-4">
           <input type="hidden" name="id" value={entry.id} />
           <Field label="Categoría" htmlFor="topicId">
             <Select id="topicId" name="topicId" defaultValue={entry.topicId} required>
@@ -187,10 +187,10 @@ export default async function KnowledgeEntryPage({
               ))}
             </Select>
           </Field>
-          <Button type="submit" className="mt-1">
+          <SubmitButton className="mt-1">
             Guardar cambios
-          </Button>
-        </form>
+          </SubmitButton>
+        </ActionForm>
 
         <div className="flex justify-end mt-6 pt-4 border-t border-line">
           <DeleteEntryButton id={entry.id} title={entry.title} />

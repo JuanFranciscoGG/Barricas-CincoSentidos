@@ -1,3 +1,4 @@
+import { ActionForm, SubmitButton } from "@/components/ui/ActionForm";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { requireAdminSession } from "@/lib/auth-guard";
@@ -94,7 +95,7 @@ export default async function LibraryBarrelsPage({
               </div>
               {b.identificationNote && <div className="text-xs text-ink-faint">{b.identificationNote}</div>}
 
-              <form action={saveBarrelInventory.bind(null, b.id)} className="grid sm:grid-cols-[1fr_120px_auto_auto] gap-3 items-end">
+              <ActionForm action={saveBarrelInventory.bind(null, b.id)} className="grid sm:grid-cols-[1fr_120px_auto_auto] gap-3 items-end">
                 <Field label="Denominación de inventario" htmlFor={`inv-${b.id}`}>
                   <Input id={`inv-${b.id}`} name="inventoryName" defaultValue={b.inventoryName ?? ""} placeholder="p. ej. SM PREMIUN 19" />
                 </Field>
@@ -104,12 +105,12 @@ export default async function LibraryBarrelsPage({
                 <label className="flex items-center gap-2 text-sm pb-2">
                   <input type="checkbox" name="manufactureYearConfirmed" defaultChecked={b.manufactureYearConfirmed} /> Año confirmado
                 </label>
-                <Button type="submit" size="sm">Guardar e identificar</Button>
-              </form>
+                <SubmitButton size="sm">Guardar e identificar</SubmitButton>
+              </ActionForm>
 
               <details>
                 <summary className="cursor-pointer text-sm text-brass-strong">Corregir identificación a mano</summary>
-                <form action={setBarrelIdentification.bind(null, b.id)} className="grid sm:grid-cols-2 gap-3 mt-3">
+                <ActionForm action={setBarrelIdentification.bind(null, b.id)} className="grid sm:grid-cols-2 gap-3 mt-3">
                   <Field label="Tonelería" htmlFor={`c-${b.id}`}>
                     <Select id={`c-${b.id}`} name="cooperageId" defaultValue={b.cooperageId ?? ""}>
                       <option value="">—</option>
@@ -139,10 +140,10 @@ export default async function LibraryBarrelsPage({
                     </Field>
                   </div>
                   <div className="sm:col-span-2 flex gap-2 flex-wrap">
-                    <Button type="submit" size="sm" name="mode" value="manual">Guardar como manual</Button>
-                    <Button type="submit" size="sm" variant="ghost" name="mode" value="auto">Volver a automática</Button>
+                    <SubmitButton size="sm" name="mode" value="manual">Guardar como manual</SubmitButton>
+                    <SubmitButton size="sm" variant="ghost" name="mode" value="auto">Volver a automática</SubmitButton>
                   </div>
-                </form>
+                </ActionForm>
               </details>
             </li>
           ))}

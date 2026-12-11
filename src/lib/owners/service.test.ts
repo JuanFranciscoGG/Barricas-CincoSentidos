@@ -236,10 +236,30 @@ describe("owner attribution and allocations", () => {
     await svc.createGift(s.auth, { ownerId: s.owners.Laura.id, recipientName: "A", idempotencyKey: key() });
     await svc.createGift(s.auth, { ownerId: s.owners.Laura.id, recipientName: "B", idempotencyKey: key() });
     await assert.rejects(() => svc.createGift(s.auth, { ownerId: s.owners.Laura.id, recipientName: "C", idempotencyKey: key() }), { code: "sold_out" });
-    const none = await makeBarrel(null); // nothing bottled yet => no allocation possible
-    const o = await owner("Sin stock");
-    const a = await svc.assignOwner(o.id, none.barrel.id, {}, staff);
-    await assert.rejects(() => svc.setAllocation(a.id, 1, staff), { code: "conflict" });
+  });
+
+  it("while aging, bottles can be promised up to the hidden cap; after bottling the real count rules", async () => {
+    const { barrel, project } = await makeBarrel(null);
+    const o = await owner("Crianza");
+    const a = await svc.assignOwner(o.id, barrel.id, {}, staff); // no personal limit
+    await assert.rejects(() => svc.setAllocation(a.id, svc.PRE_BOTTLING_CAP + 1, staff), { code: "conflict" });
+    const { token } = await svc.issueBarrelToken(barrel.id, "activation", staff);
+    await svc.redeemToken(token, "123456", "123456");
+    const v = (await prisma.barrel.findUniqueOrThrow({ where: { id: barrel.id } })).sessionVersion;
+    const auth = { barrelId: barrel.id, sessionVersion: v };
+    await svc.createGift(auth, { ownerId: o.id, recipientName: "Promesa", idempotencyKey: key() });
+    // Fill up to the cap directly, then the next promise is refused.
+    await prisma.gift.createMany({
+      data: Array.from({ length: svc.PRE_BOTTLING_CAP - 1 }, (_, i) => ({ projectId: project.id, barrelId: barrel.id, ownerId: o.id, assignmentId: a.id, recipientName: `P${i}`, status: "completed" as const, idempotencyKey: key() })),
+    });
+    await assert.rejects(() => svc.createGift(auth, { ownerId: o.id, recipientName: "Una más", idempotencyKey: key() }), { code: "sold_out" });
+    const inv = await svc.getInventory(barrel.id);
+    assert.equal(inv.bottled, false);
+    assert.equal(inv.owners[0].remaining, 0);
+    // Bottling 200 replaces the cap with the real stock.
+    await prisma.bottlingRecord.create({ data: { projectId: project.id, bottlingDate: new Date(), bottleCount: 200 } });
+    await svc.createGift(auth, { ownerId: o.id, recipientName: "Ya embotellado", idempotencyKey: key() });
+    assert.equal((await svc.getInventory(barrel.id)).owners[0].remaining, 200 - svc.PRE_BOTTLING_CAP - 1);
   });
 
   it("enforces permissions and input validation", async () => {

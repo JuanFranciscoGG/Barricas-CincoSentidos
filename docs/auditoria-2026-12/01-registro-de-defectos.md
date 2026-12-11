@@ -72,6 +72,13 @@ En la carpeta local (no en git) hay copias de `.env` antiguas con la cadena de c
 ### OPS-01 · Media · Requiere configuración externa
 No hay configuración de hosting, CI ni backups en el repositorio. No se pudo verificar HTTPS de producción, política de backups de Supabase ni hacer una prueba de restauración. Ver [05-checklist-produccion-y-operacion.md](05-checklist-produccion-y-operacion.md).
 
+### FIN-03 · Media · Transacciones cortadas por tiempo — **Corregido (08/12/2026)**
+Al emitir una solicitud de pago, Dirección vio «No se pudo completar la operación» (en el servidor: error de clave foránea `FinPaymentRequestItem_requestId_fkey`). No se guardó nada a medias.
+- **Causa:** Prisma corta cada transacción a los 5 s. Una operación de ~10 consultas a la base de São Paulo, con la conexión recién abierta, puede pasar ese límite; Prisma deshace a mitad de camino y las consultas que siguen fallan con errores engañosos.
+- **Corrección:** límite por defecto de 20 s (10 s para conseguir conexión) en `src/lib/prisma.ts`.
+- **Prueba:** `concurrency.test.ts`, «transaction time limit»: una transacción de 6 s confirma. Falla sin la corrección y pasa con ella.
+- **Verificación:** recorrido en navegador sobre `audit_e2e` con el servidor recién iniciado; la solicitud se emitió sin errores.
+
 ### OPS-02 · Baja · Limpieza — **Corregido (08/12/2026)**
 En el proyecto de Supabase quedaban 23 esquemas `test_*` y `preview_fin` de corridas de prueba anteriores. Con autorización de Dirección se revisó cada uno (solo lectura: dueño, nombre, dependencias externas —solo su almacenamiento `pg_toast`—, claves foráneas entre esquemas —ninguna—, funciones externas que dependan —ninguna—, contenido —solo datos ficticios con emails `t.local`, `example.com`, `example.test`—) y se borraron **uno por uno por nombre exacto** (`scripts/audit/drop-temp-schemas.ts`, que repite los controles antes de cada borrado). Después se verificó `public`: 30 tablas, RLS en todas, sin permisos para `anon`/`authenticated`, 6 migraciones aplicadas, datos sin cambios.
 

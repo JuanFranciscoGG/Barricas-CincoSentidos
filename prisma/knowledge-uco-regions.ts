@@ -27,7 +27,7 @@ export const UCO_REGIONS: RegionSeed[] = [
     factChips: [
       { label: "Elevación", value: "~1.000–1.500 m (algunas parcelas, más arriba)" },
       { label: "Suelo", value: "Aluvional y coluvial, muy pedregoso, con grandes rodados y poca materia orgánica" },
-      { label: "Reconocimiento", value: "Indicación Geográfica propia, reconocida por el INV en 2017" },
+      { label: "Clima", value: "Fresco de altura, con gran amplitud térmica" },
       { label: "Reconocida por", value: "Malbec intenso, de fruta oscura y taninos firmes" },
     ],
     narrative:
@@ -51,7 +51,7 @@ export const UCO_REGIONS: RegionSeed[] = [
     factChips: [
       { label: "Elevación", value: "~1.000–1.150 m" },
       { label: "Suelo", value: "Abanico aluvial del río Tunuyán: piedras y grava cubiertas de carbonato de calcio" },
-      { label: "Reconocimiento", value: "Indicación Geográfica propia, reconocida por el INV en 2013 (Res. C.44/2013)" },
+      { label: "Clima", value: "Fresco, con gran amplitud térmica" },
       { label: "Reconocida por", value: "Malbec de textura fina y tensión" },
     ],
     narrative:

@@ -1,3 +1,4 @@
+import { ActionForm, SubmitButton } from "@/components/ui/ActionForm";
 import { prisma } from "@/lib/prisma";
 import { requireAdminSession } from "@/lib/auth-guard";
 import { Card, CardTitle } from "@/components/ui/Card";
@@ -134,7 +135,7 @@ function AliasForm({
     </Field>
   );
   return (
-    <form action={saveAlias.bind(null, aliasId)} className="grid sm:grid-cols-2 gap-3">
+    <ActionForm action={saveAlias.bind(null, aliasId)} className="grid sm:grid-cols-2 gap-3">
       {withDesignation && (
         <div className="sm:col-span-2">
           <Field label="Denominación como figura en el inventario" htmlFor={`designation-${p}`}>
@@ -163,8 +164,8 @@ function AliasForm({
         </Field>
       </div>
       <div className="sm:col-span-2">
-        <Button type="submit" size="sm">{aliasId ? "Guardar y aplicar" : "Crear equivalencia"}</Button>
+        <SubmitButton size="sm">{aliasId ? "Guardar y aplicar" : "Crear equivalencia"}</SubmitButton>
       </div>
-    </form>
+    </ActionForm>
   );
 }

@@ -136,7 +136,9 @@ export function PaymentForm({
       setState(res);
       if (res.ok) {
         resetAllocation();
-        setReload((n) => n + 1);
+        // A confirmed payment leaves this form (the page re-renders as confirmed): reloading the open
+        // concepts here first briefly showed a stale form with new suggested amounts.
+        if (mode !== "confirm") setReload((n) => n + 1);
         if (existing) router.refresh();
         else {
           setKey(newKey());
@@ -159,10 +161,10 @@ export function PaymentForm({
           <SearchSelect id="pf-owner" value={ownerId} onChange={(id) => { if (id !== ownerId) { setOwnerId(id); resetAllocation(); } }} disabled={existing} placeholder="Escribí el nombre, la barrica o el email…" options={ctx.owners.map((o) => ({ id: o.id, label: o.name, hint: o.hint }))} />
         </Field>
         <div className="grid grid-cols-[1fr_96px] gap-2">
-          <Field label={mode === "allocate" ? "Disponible para imputar" : "3 · Importe recibido"} htmlFor="pf-amount">
+          <Field label={mode === "allocate" ? "Disponible para imputar" : "2 · Importe recibido"} htmlFor="pf-amount">
             <Input id="pf-amount" value={amount} onChange={(e) => { setAmount(e.target.value); setTouched(false); }} inputMode="decimal" disabled={mode === "allocate"} required />
           </Field>
-          <Field label="4 · Moneda" htmlFor="pf-cur">
+          <Field label="3 · Moneda" htmlFor="pf-cur">
             <Select id="pf-cur" value={currency} onChange={(e) => { setCurrency(e.target.value); setTouched(false); }} disabled={existing}>{CURRENCIES.map((c) => <option key={c}>{c}</option>)}</Select>
           </Field>
         </div>
@@ -186,7 +188,7 @@ export function PaymentForm({
       </div>
 
       <div className="flex flex-col gap-3">
-        <div className="text-[0.65rem] uppercase tracking-[0.16em] text-ink-faint">2 · Conceptos con saldo {ownerName ? `de ${ownerName}` : ""} — 5 · imputación</div>
+        <div className="text-[0.65rem] uppercase tracking-[0.16em] text-ink-faint">4 · Imputación a conceptos con saldo {ownerName ? `de ${ownerName}` : ""}</div>
         {!ownerId && <p className="text-sm text-ink-faint">Elegí un cliente para ver sus conceptos pendientes.</p>}
         {ownerId && open === null && <p className="text-sm text-ink-faint">Cargando…</p>}
         {open && open.length === 0 && <p className="text-sm text-ink-faint">Este cliente no tiene conceptos confirmados con saldo. {allocating ? "El pago quedará completo como saldo a favor." : ""}</p>}

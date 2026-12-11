@@ -5,7 +5,9 @@ import { useRouter } from "next/navigation";
 import { openAccount, reportPayment } from "@/lib/actions/account";
 import { Sheet } from "@/components/wine/OwnerArea";
 import { formatDate, formatMoney, STATUS_LABELS } from "@/lib/finance/format";
-import type { AccountView, ChargeStatus, ChargeView, CurrencySummary, PaymentView, ReportOptions } from "@/lib/finance/types";
+import { parseMoney } from "@/lib/finance/money";
+import { groupScheduled } from "@/lib/finance/group-scheduled";
+import type { AccountView, ChargeStatus, ChargeView, CurrencySummary, PaymentView, PendingReportView, ReportOptions } from "@/lib/finance/types";
 
 /**
  * "Información financiera" — a quiet band at the end of the barrel page that opens a private
@@ -198,6 +200,12 @@ function AccountPanel({ account, token, onClose }: { account: AccountView; token
 function LoadedAccount({ account, token }: { account: Extract<AccountView, { state: "loaded" }>; token: string }) {
   const allClear = account.charges.length > 0 && account.summary.every((s) => s.outstanding === 0);
   const undatedPending = account.charges.some((c) => c.outstanding > 0 && !c.dueDate);
+  const owesSomething = account.summary.some((s) => s.outstanding > 0);
+  const showToPay = owesSomething || account.requests.length > 0 || account.pendingReports.length > 0 || Boolean(account.report);
+  const hasDetail = account.charges.length > 0 || account.payments.length > 0 || account.scheduled.length > 0;
+  // A notice sent from this sheet shows up in "Avisos enviados" right away (the server has it too).
+  const [sentNow, setSentNow] = useState<PendingReportView[]>([]);
+  const pendingReports = [...sentNow, ...account.pendingReports];
 
   return (
     <>
@@ -205,9 +213,9 @@ function LoadedAccount({ account, token }: { account: Extract<AccountView, { sta
         <p className="cs-sans" style={{ margin: "12px 0 0", fontSize: 12, color: "var(--cs-ink-faint)" }}>Información actualizada al {formatDate(account.asOf)}.</p>
       )}
 
-      {/* A — Resumen */}
+      {/* 1 — Tu saldo: the one answer the customer opens this for. */}
       <div style={sectionHead}>
-        <div className="cs-eyebrow" style={{ color: "var(--cs-ink)" }}>RESUMEN DE CUENTA</div>
+        <div className="cs-eyebrow" style={{ color: "var(--cs-ink)" }}>TU SALDO</div>
         {account.charges.length === 0 ? (
           <p style={{ margin: "14px 0 0", fontSize: 17, lineHeight: 1.55, color: "var(--cs-ink-soft)" }}>
             {/* Audit 2026-12 (UX-01): on a shared barrel the items exist but are individual, so "no items" was misleading. */}
@@ -234,141 +242,156 @@ function LoadedAccount({ account, token }: { account: Extract<AccountView, { sta
         )}
       </div>
 
-      {/* B — Próximos vencimientos */}
-      <div style={sectionHead}>
-        <div className="cs-eyebrow" style={{ color: "var(--cs-ink)" }}>PRÓXIMOS VENCIMIENTOS</div>
-        {account.upcoming.length === 0 ? (
-          <p style={{ margin: "14px 0 0", fontSize: 17, lineHeight: 1.55, color: "var(--cs-ink-soft)" }}>
-            No tenés próximos vencimientos registrados.
-            {undatedPending && " Hay saldos sin fecha de vencimiento: los ves en el detalle."}
-          </p>
-        ) : (
-          <ul style={{ margin: "6px 0 0", padding: 0, listStyle: "none" }}>
-            {account.upcoming.map((c) => (
-              <li key={c.id} className="flex items-start justify-between gap-4" style={{ padding: "16px 0", borderBottom: "1px solid var(--cs-line-strong)" }}>
-                <div className="min-w-0">
-                  <div className="cs-sans" style={{ fontSize: 11, letterSpacing: "0.12em", color: c.status === "vencido" ? "var(--cs-wine)" : "var(--cs-ink-faint)", textTransform: "uppercase" }}>
-                    {c.status === "vencido" ? `Venció el ${formatDate(c.dueDate, "short")}` : formatDate(c.dueDate, "short")}
-                  </div>
-                  <div style={{ marginTop: 4, fontSize: 21, lineHeight: 1.2 }}>{c.conceptLabel}</div>
-                  {chargeMeta(c, false) && <div className="cs-sans" style={{ marginTop: 3, fontSize: 12.5, color: "var(--cs-ink-soft)" }}>{chargeMeta(c, false)}</div>}
-                  {c.paid > 0 && (
-                    <div className="cs-sans" style={{ marginTop: 3, fontSize: 12, color: "var(--cs-ink-faint)" }}>
-                      De un total de {formatMoney(c.amount, c.currency)} ya abonaste {formatMoney(c.paid, c.currency)}
+      {/* 2 — Para pagar: what the winery asked for, when it is due, how to pay, and "I paid". */}
+      {showToPay && (
+        <div style={sectionHead}>
+          <div className="cs-eyebrow" style={{ color: "var(--cs-ink)" }}>PARA PAGAR</div>
+
+          {account.requests.length > 0 && (
+            <div style={{ marginTop: 16 }}>
+              <SubHead>La bodega te pidió</SubHead>
+              <ul style={{ margin: 0, padding: 0, listStyle: "none" }}>
+                {account.requests.map((r) => (
+                  <li key={r.id} style={{ marginTop: 10, padding: "14px 16px", background: "var(--cs-paper)", borderLeft: "3px solid var(--cs-wine)" }}>
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="min-w-0">
+                        <div style={{ fontSize: 19, lineHeight: 1.3 }}>{r.items.join(", ")}</div>
+                        <div className="cs-sans" style={{ marginTop: 4, fontSize: 12.5, color: "var(--cs-ink-soft)" }}>
+                          {r.deadline ? `Pagar hasta el ${formatDate(r.deadline)}` : "Sin plazo"}
+                          {r.pending < r.amount ? ` · de ${formatMoney(r.amount, r.currency)} solicitados` : ""}
+                        </div>
+                        {r.message && <div style={{ marginTop: 6, fontSize: 15, fontStyle: "italic", color: "var(--cs-ink-soft)" }}>«{r.message}»</div>}
+                      </div>
+                      <div className="flex-none" style={{ fontSize: 21, whiteSpace: "nowrap" }}>{formatMoney(r.pending, r.currency)}</div>
                     </div>
-                  )}
-                </div>
-                <div className="flex-none text-right">
-                  <div style={{ fontSize: 21, lineHeight: 1.2, whiteSpace: "nowrap" }}>{formatMoney(c.outstanding, c.currency)}</div>
-                  <div style={{ marginTop: 6 }}><StatusTag status={c.status} /></div>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
-      {/* C — Detalle de conceptos */}
-      {account.charges.length > 0 && (
-        <div style={sectionHead}>
-          <div className="flex justify-between items-baseline">
-            <span className="cs-eyebrow" style={{ color: "var(--cs-ink)" }}>DETALLE DE CONCEPTOS</span>
-            <span className="cs-eyebrow">{account.charges.length}</span>
-          </div>
-          <ul style={{ margin: "6px 0 0", padding: 0, listStyle: "none" }}>
-            {account.charges.map((c) => (
-              <ChargeRow key={c.id} c={c} />
-            ))}
-          </ul>
+          {(account.upcoming.length > 0 || undatedPending) && (
+            <div style={{ marginTop: 22 }}>
+              <SubHead>Vencimientos</SubHead>
+              {account.upcoming.length > 0 && (
+                <ul style={{ margin: 0, padding: 0, listStyle: "none" }}>
+                  {account.upcoming.map((c) => (
+                    <li key={c.id} className="flex items-start justify-between gap-4" style={{ padding: "14px 0", borderBottom: "1px solid var(--cs-line-strong)" }}>
+                      <div className="min-w-0">
+                        <div className="cs-sans" style={{ fontSize: 11, letterSpacing: "0.12em", color: c.status === "vencido" ? "var(--cs-wine)" : "var(--cs-ink-faint)", textTransform: "uppercase" }}>
+                          {c.status === "vencido" ? `Venció el ${formatDate(c.dueDate, "short")}` : `Vence el ${formatDate(c.dueDate, "short")}`}
+                        </div>
+                        <div style={{ marginTop: 4, fontSize: 20, lineHeight: 1.2 }}>{c.conceptLabel}</div>
+                        {chargeMeta(c, false) && <div className="cs-sans" style={{ marginTop: 3, fontSize: 12.5, color: "var(--cs-ink-soft)" }}>{chargeMeta(c, false)}</div>}
+                        {c.paid > 0 && (
+                          <div className="cs-sans" style={{ marginTop: 3, fontSize: 12, color: "var(--cs-ink-faint)" }}>
+                            De un total de {formatMoney(c.amount, c.currency)} ya abonaste {formatMoney(c.paid, c.currency)}
+                          </div>
+                        )}
+                      </div>
+                      <div className="flex-none text-right">
+                        <div style={{ fontSize: 20, lineHeight: 1.2, whiteSpace: "nowrap" }}>{formatMoney(c.outstanding, c.currency)}</div>
+                        <div style={{ marginTop: 6 }}><StatusTag status={c.status} /></div>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {undatedPending && (
+                <p className="cs-sans" style={{ margin: "10px 0 0", fontSize: 12.5, lineHeight: 1.55, color: "var(--cs-ink-faint)" }}>
+                  Hay saldos sin fecha de vencimiento: los ves en «Conceptos», más abajo.
+                </p>
+              )}
+            </div>
+          )}
+
+          {account.instructions && (
+            <div style={{ marginTop: 22 }}>
+              <SubHead>Cómo pagar</SubHead>
+              <p style={{ margin: 0, padding: "14px 16px", background: "var(--cs-paper)", fontSize: 16, lineHeight: 1.6, whiteSpace: "pre-wrap", color: "var(--cs-ink-soft)" }}>{account.instructions}</p>
+            </div>
+          )}
+
+          {(account.report || pendingReports.length > 0) && (
+            <div style={{ marginTop: 22 }}>
+              <SubHead>¿Ya pagaste?</SubHead>
+              {account.report && <ReportPayment token={token} options={account.report} onSent={(r) => setSentNow((prev) => [r, ...prev])} />}
+              {pendingReports.length > 0 && (
+                <div style={{ marginTop: 16 }}>
+                  <div className="cs-sans" style={{ fontSize: 10.5, letterSpacing: "0.16em", color: "var(--cs-ink-faint)" }}>AVISOS ENVIADOS · EN REVISIÓN</div>
+                  <ul style={{ margin: "4px 0 0", padding: 0, listStyle: "none" }}>
+                    {pendingReports.map((r) => (
+                      <li key={r.id} className="flex items-start justify-between gap-4" style={{ padding: "12px 0", borderBottom: "1px solid var(--cs-line-strong)" }}>
+                        <div className="cs-sans" style={{ fontSize: 13, color: "var(--cs-ink-soft)" }}>
+                          {formatDate(r.date, "short") ?? "Sin fecha"} · {r.status === "needs_info" ? "La bodega necesita más información y se va a comunicar con vos" : "Pendiente de verificación por la bodega"}
+                        </div>
+                        <div className="flex-none" style={{ fontSize: 17, whiteSpace: "nowrap" }}>{formatMoney(r.amount, r.currency)}</div>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="cs-sans" style={{ margin: "10px 0 0", fontSize: 12, lineHeight: 1.55, color: "var(--cs-ink-faint)" }}>Un pago informado no cambia tu saldo hasta que la bodega lo confirma.</p>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
 
-      {/* D — Historial de pagos */}
-      <div style={sectionHead}>
-        <div className="flex justify-between items-baseline">
-          <span className="cs-eyebrow" style={{ color: "var(--cs-ink)" }}>HISTORIAL DE PAGOS</span>
-          {account.payments.length > 0 && <span className="cs-eyebrow">{account.payments.length}</span>}
-        </div>
-        {account.payments.length === 0 ? (
-          <p style={{ margin: "14px 0 0", fontSize: 17, lineHeight: 1.55, color: "var(--cs-ink-soft)" }}>No hay pagos registrados.</p>
-        ) : (
-          <ul style={{ margin: "6px 0 0", padding: 0, listStyle: "none" }}>
-            {account.payments.map((p) => (
-              <PaymentRow key={p.id} p={p} />
-            ))}
-          </ul>
-        )}
-      </div>
-
-      {/* E — Solicitudes de pago */}
-      {account.requests.length > 0 && (
+      {/* 3 — Tu cuenta en detalle: everything else, folded so the top stays short. */}
+      {hasDetail && (
         <div style={sectionHead}>
-          <div className="cs-eyebrow" style={{ color: "var(--cs-ink)" }}>SOLICITUDES DE PAGO</div>
-          <ul style={{ margin: "6px 0 0", padding: 0, listStyle: "none" }}>
-            {account.requests.map((r) => (
-              <li key={r.id} style={{ padding: "14px 0", borderBottom: "1px solid var(--cs-line-strong)" }}>
-                <div className="flex items-start justify-between gap-4">
-                  <div className="min-w-0">
-                    <div style={{ fontSize: 18, lineHeight: 1.3 }}>{r.items.join(", ")}</div>
-                    <div className="cs-sans" style={{ marginTop: 3, fontSize: 12.5, color: "var(--cs-ink-soft)" }}>{r.deadline ? `Plazo: ${formatDate(r.deadline)}` : "Sin plazo"}{r.pending < r.amount ? ` · solicitado ${formatMoney(r.amount, r.currency)}` : ""}</div>
-                    {r.message && <div style={{ marginTop: 4, fontSize: 15, fontStyle: "italic", color: "var(--cs-ink-soft)" }}>{r.message}</div>}
-                  </div>
-                  <div className="flex-none" style={{ fontSize: 19, whiteSpace: "nowrap" }}>{formatMoney(r.pending, r.currency)}</div>
-                </div>
-              </li>
-            ))}
-          </ul>
+          <div className="cs-eyebrow" style={{ color: "var(--cs-ink)" }}>TU CUENTA EN DETALLE</div>
+          {account.charges.length > 0 && (
+            <Fold title="Conceptos" count={account.charges.length} hint="Todo lo que se cargó a tu cuenta, con lo abonado y lo pendiente de cada uno.">
+              <ul style={{ margin: 0, padding: 0, listStyle: "none" }}>
+                {account.charges.map((c) => (
+                  <ChargeRow key={c.id} c={c} />
+                ))}
+              </ul>
+            </Fold>
+          )}
+          <Fold title="Pagos realizados" count={account.payments.length} hint={account.payments.length ? "Pagos confirmados por la bodega." : undefined}>
+            {account.payments.length === 0 ? (
+              <p style={{ margin: "4px 0 0", fontSize: 16, lineHeight: 1.55, color: "var(--cs-ink-soft)" }}>No hay pagos registrados.</p>
+            ) : (
+              <ul style={{ margin: 0, padding: 0, listStyle: "none" }}>
+                {account.payments.map((p) => (
+                  <PaymentRow key={p.id} p={p} />
+                ))}
+              </ul>
+            )}
+          </Fold>
+          {account.scheduled.length > 0 && (() => {
+            const groups = groupScheduled(account.scheduled);
+            return (
+            <Fold title="Gastos futuros estimados" count={groups.length} hint="Son estimaciones: todavía no son exigibles y no forman parte de tu saldo.">
+              <ul style={{ margin: 0, padding: 0, listStyle: "none" }}>
+                {groups.map((g) => {
+                  const when = g.count > 1
+                    ? [g.firstDue ? `La próxima el ${formatDate(g.firstDue)}` : null, g.lastDue && g.lastDue !== g.firstDue ? `la última el ${formatDate(g.lastDue)}` : null].filter(Boolean).join(", ")
+                    : g.firstDue ? `Estimado para ${formatDate(g.firstDue)}` : null;
+                  const head = g.count > 1 ? (g.each !== null ? `${g.count} cuotas de ${formatMoney(g.each, g.currency)}` : `${g.count} cuotas`) : null;
+                  return (
+                  <li key={g.key} className="flex items-start justify-between gap-4" style={{ padding: "14px 0", borderBottom: "1px solid var(--cs-line-strong)" }}>
+                    <div className="min-w-0">
+                      <div style={{ fontSize: 18, lineHeight: 1.25 }}>{g.label}{head ? <span style={{ color: "var(--cs-ink-soft)" }}> · {head}</span> : null}</div>
+                      <div className="cs-sans" style={{ marginTop: 3, fontSize: 12.5, color: "var(--cs-ink-soft)" }}>{[when, g.productionLabel, g.periodLabel].filter(Boolean).join(" · ")}</div>
+                    </div>
+                    <div className="flex-none text-right" style={{ fontSize: 18, whiteSpace: "nowrap", color: "var(--cs-ink-soft)" }}>
+                      {formatMoney(g.total, g.currency)}
+                      {g.count > 1 && <div className="cs-sans" style={{ fontSize: 11, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--cs-ink-faint)" }}>en total</div>}
+                    </div>
+                  </li>
+                  );
+                })}
+              </ul>
+            </Fold>
+            );
+          })()}
         </div>
       )}
 
-      {/* F — Gastos estimados */}
-      {account.scheduled.length > 0 && (
-        <div style={sectionHead}>
-          <div className="cs-eyebrow" style={{ color: "var(--cs-ink)" }}>GASTOS FUTUROS ESTIMADOS</div>
-          <p className="cs-sans" style={{ margin: "10px 0 0", fontSize: 12.5, lineHeight: 1.55, color: "var(--cs-ink-faint)" }}>Son estimaciones: todavía no son exigibles y no forman parte de tu saldo.</p>
-          <ul style={{ margin: "6px 0 0", padding: 0, listStyle: "none" }}>
-            {account.scheduled.map((c) => (
-              <li key={c.id} className="flex items-start justify-between gap-4" style={{ padding: "14px 0", borderBottom: "1px solid var(--cs-line-strong)" }}>
-                <div className="min-w-0">
-                  <div style={{ fontSize: 18, lineHeight: 1.25 }}>{c.conceptLabel}</div>
-                  <div className="cs-sans" style={{ marginTop: 3, fontSize: 12.5, color: "var(--cs-ink-soft)" }}>{[c.periodLabel, c.productionLabel, c.dueDate ? `Estimado para ${formatDate(c.dueDate)}` : null].filter(Boolean).join(" · ")}</div>
-                </div>
-                <div className="flex-none" style={{ fontSize: 18, whiteSpace: "nowrap", color: "var(--cs-ink-soft)" }}>{formatMoney(c.amount, c.currency)}</div>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      {/* G — Pagos informados en revisión */}
-      {account.pendingReports.length > 0 && (
-        <div style={sectionHead}>
-          <div className="cs-eyebrow" style={{ color: "var(--cs-ink)" }}>PAGOS INFORMADOS · EN REVISIÓN</div>
-          <ul style={{ margin: "6px 0 0", padding: 0, listStyle: "none" }}>
-            {account.pendingReports.map((r) => (
-              <li key={r.id} className="flex items-start justify-between gap-4" style={{ padding: "12px 0", borderBottom: "1px solid var(--cs-line-strong)" }}>
-                <div className="cs-sans" style={{ fontSize: 13, color: "var(--cs-ink-soft)" }}>
-                  {formatDate(r.date, "short") ?? "Sin fecha"} · {r.status === "needs_info" ? "La bodega necesita más información y se va a comunicar con vos" : "Pendiente de verificación por la bodega"}
-                </div>
-                <div className="flex-none" style={{ fontSize: 17, whiteSpace: "nowrap" }}>{formatMoney(r.amount, r.currency)}</div>
-              </li>
-            ))}
-          </ul>
-          <p className="cs-sans" style={{ margin: "10px 0 0", fontSize: 12, lineHeight: 1.55, color: "var(--cs-ink-faint)" }}>Un pago informado no cambia tu saldo hasta que la bodega lo confirma.</p>
-        </div>
-      )}
-
-      {/* H — Cómo pagar */}
-      {account.instructions && (
-        <div style={sectionHead}>
-          <div className="cs-eyebrow" style={{ color: "var(--cs-ink)" }}>CÓMO PAGAR</div>
-          <p style={{ margin: "12px 0 0", fontSize: 16, lineHeight: 1.6, whiteSpace: "pre-wrap", color: "var(--cs-ink-soft)" }}>{account.instructions}</p>
-        </div>
-      )}
-
-      {account.report && <ReportPayment token={token} options={account.report} />}
-
-      {account.withheldIndividualItems && (
+      {account.withheldIndividualItems && account.charges.length > 0 && (
         <p className="cs-sans" style={{ margin: "28px 0 0", padding: "12px 14px", background: "var(--cs-paper)", fontSize: 12.5, lineHeight: 1.6, color: "var(--cs-ink-soft)" }}>
           Por privacidad, con el PIN compartido de la barrica solo se muestran los conceptos de la barrica. Los conceptos individuales de cada dueño se consultan directamente con la bodega.
         </p>
@@ -377,11 +400,34 @@ function LoadedAccount({ account, token }: { account: Extract<AccountView, { sta
   );
 }
 
+function SubHead({ children }: { children: React.ReactNode }) {
+  return <div style={{ marginBottom: 2, fontSize: 21, lineHeight: 1.2 }}>{children}</div>;
+}
+
+/** A closed-by-default group ("+" opens it), same gesture as «Descubrí más» on the barrel page. */
+function Fold({ title, count, hint, children }: { title: string; count: number; hint?: string; children: React.ReactNode }) {
+  return (
+    <details className="group" style={{ borderBottom: "1px solid var(--cs-line-strong)" }}>
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-4 [&::-webkit-details-marker]:hidden" style={{ padding: "16px 0" }}>
+        <span style={{ fontSize: 20, lineHeight: 1.2 }}>
+          {title} <span className="cs-sans" style={{ fontSize: 12, letterSpacing: "0.12em", color: "var(--cs-ink-faint)" }}>{count}</span>
+        </span>
+        <span aria-hidden className="transition-transform group-open:rotate-45" style={{ fontSize: 22, lineHeight: 1 }}>+</span>
+      </summary>
+      <div style={{ paddingBottom: 14 }}>
+        {hint && <p className="cs-sans" style={{ margin: "0 0 6px", fontSize: 12.5, lineHeight: 1.55, color: "var(--cs-ink-faint)" }}>{hint}</p>}
+        {children}
+      </div>
+    </details>
+  );
+}
+
 function SummaryRow({ s, showCurrency }: { s: CurrencySummary; showCurrency: boolean }) {
+  // Pending balance first: it is what the customer opens this for. Then overdue (if any) and paid.
   const cells = [
-    { label: "TOTAL ABONADO", value: formatMoney(s.paid, s.currency), tone: "var(--cs-ink)" },
     { label: "SALDO PENDIENTE", value: formatMoney(s.outstanding, s.currency), tone: "var(--cs-ink)" },
-    ...(s.overdue > 0 ? [{ label: "IMPORTE VENCIDO", value: formatMoney(s.overdue, s.currency), tone: "var(--cs-wine)" }] : []),
+    ...(s.overdue > 0 ? [{ label: "DE ESO, VENCIDO", value: formatMoney(s.overdue, s.currency), tone: "var(--cs-wine)" }] : []),
+    { label: "TOTAL ABONADO", value: formatMoney(s.paid, s.currency), tone: "var(--cs-ink-soft)" },
   ];
   return (
     <div style={{ marginTop: 18 }}>
@@ -443,7 +489,7 @@ function PaymentRow({ p }: { p: PaymentView }) {
 const fieldStyle = { display: "block", width: "100%", marginTop: 6, padding: "8px 0", background: "transparent", border: 0, borderBottom: "1px solid var(--cs-line-strong)", borderRadius: 0, fontSize: 16, color: "var(--cs-ink)" } as const;
 
 /** "Informar un pago": a notice for the winery, verified by staff before it counts. Not a receipt. */
-function ReportPayment({ token, options }: { token: string; options: ReportOptions }) {
+function ReportPayment({ token, options, onSent }: { token: string; options: ReportOptions; onSent: (r: PendingReportView) => void }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -456,23 +502,30 @@ function ReportPayment({ token, options }: { token: string; options: ReportOptio
     if (busy) return;
     setBusy(true);
     setError("");
-    const res = await reportPayment(token, options.grant, new FormData(e.currentTarget)).catch(() => ({ ok: false as const, error: "No pudimos registrar el aviso. Probá de nuevo en unos minutos." }));
+    const fd = new FormData(e.currentTarget);
+    const res = await reportPayment(token, options.grant, fd).catch(() => ({ ok: false as const, error: "No pudimos registrar el aviso. Probá de nuevo en unos minutos." }));
     setBusy(false);
-    if (res.ok) return setDone(true);
+    if (res.ok) {
+      const amount = parseMoney(String(fd.get("amount") ?? ""));
+      if (amount) onSent({ id: `sent-${Date.now()}`, date: String(fd.get("date") ?? "") || null, amount, currency: String(fd.get("currency") ?? ""), status: "pending" });
+      return setDone(true);
+    }
     if ("needsPin" in res && res.needsPin) router.refresh();
     setError(res.error);
   }
 
   return (
-    <div style={sectionHead}>
-      <div className="cs-eyebrow" style={{ color: "var(--cs-ink)" }}>INFORMAR UN PAGO</div>
+    <div>
       {done ? (
-        <p style={{ margin: "14px 0 0", fontSize: 17, lineHeight: 1.55 }}>
-          Recibimos tu aviso. La bodega lo va a verificar; hasta entonces tu saldo no cambia. Este aviso no es un comprobante ni una factura.
-        </p>
+        <>
+          <p style={{ margin: "8px 0 0", fontSize: 17, lineHeight: 1.55 }}>
+            Recibimos tu aviso. La bodega lo va a verificar; hasta entonces tu saldo no cambia. Este aviso no es un comprobante ni una factura.
+          </p>
+          <button type="button" onClick={() => { setDone(false); setOpen(true); }} className="cs-sans" style={{ marginTop: 10, fontSize: 12, textDecoration: "underline" }}>Informar otro pago</button>
+        </>
       ) : !open ? (
         <>
-          <p style={{ margin: "12px 0 0", fontSize: 16, lineHeight: 1.55, color: "var(--cs-ink-soft)" }}>¿Hiciste un pago? Avisale a la bodega y, si querés, adjuntá el comprobante.</p>
+          <p style={{ margin: "6px 0 0", fontSize: 16, lineHeight: 1.55, color: "var(--cs-ink-soft)" }}>Avisale a la bodega y, si querés, adjuntá el comprobante. La bodega lo verifica y lo imputa a tu cuenta.</p>
           <button onClick={() => setOpen(true)} className="cs-sans inline-flex items-center gap-4 active:scale-[.97]" style={{ marginTop: 16, border: "1px solid var(--cs-ink)", padding: "12px 16px", fontSize: 11, fontWeight: 500, letterSpacing: "0.18em" }}>
             INFORMAR UN PAGO <span style={{ fontSize: 14 }}>→</span>
           </button>

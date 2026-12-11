@@ -8,6 +8,7 @@ import { FILTER_KEYS, hasFilters, matchesObligation, matchesPayment, obligationW
 import { loadCatalog, loadObligations, loadPayments, loadRequests, productionLabel, PAYMENT_STATUS_LABELS, PAYMENT_SOURCE_LABELS, type ObligationRow } from "./queries";
 import { OBLIGATION_STATE_LABELS, PRICE_SOURCE_LABELS, REQUEST_STATE_LABELS, type PriceSource } from "./rules";
 import { buildXlsx, type Cell, type Sheet } from "./xlsx";
+import { formatDateTime } from "@/lib/dates";
 
 const m = (minor: number) => Math.round(minor) / 100;
 
@@ -39,7 +40,7 @@ export async function buildFinanceReport(f: FinanceFilters, scope: "filtered" | 
     columns: [{ header: "Dato", type: "text", width: 28 }, { header: "Valor", type: "text", width: 80 }],
     rows: [
       ["Reporte", "Finanzas y cobranzas — Bodega Cinco Sentidos"],
-      ["Exportado el", new Date().toLocaleString("es-AR", { timeZone: "America/Argentina/Buenos_Aires" })],
+      ["Exportado el", formatDateTime(new Date())],
       ["Exportado por", actorName],
       ["Fecha de referencia (vencidos)", today],
       ["Alcance", scope === "all" || !hasFilters(filters) ? "Base completa autorizada" : "Datos filtrados"],

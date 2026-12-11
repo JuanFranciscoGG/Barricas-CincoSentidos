@@ -1,8 +1,8 @@
+import { ActionForm, SubmitButton } from "@/components/ui/ActionForm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { Field, Input, Select, Textarea } from "@/components/ui/Field";
-import { Button } from "@/components/ui/Button";
 import { requireStaffSession } from "@/lib/auth-guard";
 import { createKnowledgeEntry } from "@/lib/actions/knowledge";
 
@@ -34,7 +34,7 @@ export default async function NewKnowledgeEntryPage({
         para este vino.
       </p>
 
-      <form action={createKnowledgeEntry} className="flex flex-col gap-4">
+      <ActionForm action={createKnowledgeEntry} className="flex flex-col gap-4">
         <Field label="Categoría" htmlFor="topicId">
           <Select id="topicId" name="topicId" defaultValue={topic.id} required>
             {topics.map((t) => (
@@ -86,10 +86,10 @@ export default async function NewKnowledgeEntryPage({
           <input type="checkbox" name="status" value="published" className="accent-brass" />
           Publicar ahora
         </label>
-        <Button type="submit" className="mt-1">
+        <SubmitButton className="mt-1">
           Guardar entrada
-        </Button>
-      </form>
+        </SubmitButton>
+      </ActionForm>
     </div>
   );
 }

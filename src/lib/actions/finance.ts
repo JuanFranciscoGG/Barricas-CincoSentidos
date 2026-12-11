@@ -319,6 +319,10 @@ export async function setInstructionsAction(_prev: FinState, fd: FormData): Prom
   return run("catalog", (a) => svc.setSetting("payment_instructions", str(fd, "value"), a), "Instrucciones de pago guardadas.");
 }
 
+export async function setAutoTemplatesAction(_prev: FinState, fd: FormData): Promise<FinState> {
+  return run("catalog", (a) => svc.setAutoTemplates({ "1": str(fd, "slot1"), "2": str(fd, "slot2"), "4": str(fd, "slot4") }, a), "Plantillas automáticas guardadas. Se usan desde la próxima barrica o vino nuevo.");
+}
+
 export async function savePaymentMethodAction(_prev: FinState, fd: FormData): Promise<FinState> {
   return run("catalog", (a) => svc.savePaymentMethod(str(fd, "id") || null, { name: str(fd, "name"), active: str(fd, "active") !== "off", sortOrder: Number(str(fd, "sortOrder")) || 0 }, a), "Medio de pago guardado.");
 }

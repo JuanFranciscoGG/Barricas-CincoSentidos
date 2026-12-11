@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { Field, Input } from "@/components/ui/Field";
 import { CopyButton } from "@/components/CopyButton";
 import type { AdminState } from "@/lib/actions/owners-admin";
+import { formatDateTime } from "@/lib/dates";
 
 type Action = (prev: AdminState, fd: FormData) => Promise<AdminState>;
 const initial: AdminState = {};
@@ -77,7 +78,7 @@ export function TokenIssuer({
   const [state, formAction, pending] = useActionState(action, initial);
   const text = (name: string) =>
     state.activationUrl
-      ? `Hola ${name}, este es el enlace para configurar el PIN compartido de la barrica ${barrelNumber} de Cinco Sentidos (válido hasta el ${new Date(state.expiresAt!).toLocaleString("es-AR")}, de un solo uso): ${state.activationUrl}`
+      ? `Hola ${name}, este es el enlace para configurar el PIN compartido de la barrica ${barrelNumber} de Cinco Sentidos (válido hasta el ${formatDateTime(state.expiresAt!)}, de un solo uso): ${state.activationUrl}`
       : "";
   return (
     <div className="flex flex-col gap-3">
@@ -99,7 +100,7 @@ export function TokenIssuer({
           </p>
           <code className="block text-xs break-all bg-bg-alt px-2 py-2 select-all">{state.activationUrl}</code>
           <p className="text-xs text-ink-soft">
-            Vence el {new Date(state.expiresAt!).toLocaleString("es-AR")} y sirve una sola vez. Se muestra solo ahora: si lo perdés, generá uno nuevo (el anterior queda sin efecto).
+            Vence el {formatDateTime(state.expiresAt!)} y sirve una sola vez. Se muestra solo ahora: si lo perdés, generá uno nuevo (el anterior queda sin efecto).
             El PIN es de la barrica: quien lo configure lo comparte con los demás dueños. <strong>Nada se envió automáticamente</strong> — copialo y entregalo por un canal de confianza.
           </p>
           <div className="flex flex-wrap gap-2">

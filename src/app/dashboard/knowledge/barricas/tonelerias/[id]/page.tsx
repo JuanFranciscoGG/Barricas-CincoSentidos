@@ -1,9 +1,9 @@
+import { ActionForm, SubmitButton } from "@/components/ui/ActionForm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { requireAdminSession } from "@/lib/auth-guard";
 import { Card, CardTitle } from "@/components/ui/Card";
-import { Button } from "@/components/ui/Button";
 import { ChaptersEditor, LibraryNav, LibraryStatusSelect, SavedNotice, SourcesEditor, StatusBadge, TextField } from "@/components/library/LibraryForms";
 import { Field } from "@/components/ui/Field";
 import { saveCooperage } from "@/lib/actions/barrel-library";
@@ -41,7 +41,7 @@ export default async function CooperagePage({ params, searchParams }: { params: 
 
       <Card>
         <CardTitle>Ficha institucional</CardTitle>
-        <form action={saveCooperage.bind(null, c?.id ?? null)} className="grid sm:grid-cols-2 gap-4 mt-3">
+        <ActionForm action={saveCooperage.bind(null, c?.id ?? null)} className="grid sm:grid-cols-2 gap-4 mt-3">
           <TextField name="name" label="Nombre comercial oficial" value={c?.name} />
           <TextField name="legalName" label="Razón social" value={c?.legalName} />
           <TextField name="country" label="País" value={c?.country} />
@@ -70,9 +70,9 @@ export default async function CooperagePage({ params, searchParams }: { params: 
             <input type="checkbox" name="markVerified" /> Marcar como verificada hoy
           </label>
           <div className="sm:col-span-2">
-            <Button type="submit">Guardar tonelería</Button>
+            <SubmitButton>Guardar tonelería</SubmitButton>
           </div>
-        </form>
+        </ActionForm>
       </Card>
 
       {c && (

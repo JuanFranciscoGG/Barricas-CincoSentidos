@@ -13,6 +13,7 @@ import { EvolutionTimeline, type EvolutionEntry } from "@/components/wine/Evolut
 import { BarrelSection, type BarrelFact } from "@/components/wine/BarrelSection";
 import { DiscoverSection } from "@/components/wine/DiscoverSection";
 import { ExplainedRings } from "@/components/wine/ExplainedRings";
+import { barrelWoodKeys } from "@/lib/barrel-library/wood";
 import { IntroCurtain } from "@/components/wine/IntroCurtain";
 import { OwnerArea } from "@/components/wine/OwnerArea";
 import { AccountSection } from "@/components/wine/AccountSection";
@@ -90,6 +91,8 @@ export default async function PublicWinePage({ params }: { params: Promise<{ tok
     : null;
   // Calendar months, so each stage starts on its monthly anniversary.
   const monthsAging = agingMonths(project.startDate, agingUntil);
+  // Oak and toast come from the barrel identified in the library; the barrel's manual fields are the fallback.
+  const wood = await barrelWoodKeys(barrel.id);
   const estimatedDays = project.estimatedAgingMonths ? project.estimatedAgingMonths * 30 : null;
   const progress = estimatedDays && daysAging ? Math.min(100, Math.round((daysAging / estimatedDays) * 100)) : null;
 
@@ -116,15 +119,15 @@ export default async function PublicWinePage({ params }: { params: Promise<{ tok
     prisma.bottlingRecord.findFirst({ where: { projectId: project.id }, orderBy: { bottlingDate: "desc" } }),
     resolveOriginPlace(project.originKnowledgeKey, project.varietyKnowledgeKey),
     resolveOriginAndVarietyCards(project.varietyKnowledgeKey, "QUÉ ES ESTE VINO"),
-    resolveCard(barrel?.oakOriginKnowledgeKey, "SU BARRICA"),
-    resolveCard(barrel?.toastLevelKnowledgeKey, "EL TUESTE DE LA BARRICA"),
+    resolveCard(wood.oakOriginKey, "SU BARRICA"),
+    resolveCard(wood.toastLevelKey, "EL TUESTE DE LA BARRICA"),
     resolveCard("french-vs-american-oak", "ROBLE FRANCÉS VS. AMERICANO"),
     resolveCard(agingBandKeyFor(monthsAging), "QUÉ PASA AHORA"),
     composeWineLayers({
       varietyKey: project.varietyKnowledgeKey,
       originKey: project.originKnowledgeKey,
-      oakOriginKey: barrel?.oakOriginKnowledgeKey,
-      toastLevelKey: barrel?.toastLevelKnowledgeKey,
+      oakOriginKey: wood.oakOriginKey,
+      toastLevelKey: wood.toastLevelKey,
       agingBandKey: agingBandKeyFor(monthsAging),
     }),
     barrel ? getLatestNote(barrel.id) : Promise.resolve(null),
@@ -153,7 +156,9 @@ export default async function PublicWinePage({ params }: { params: Promise<{ tok
   const standaloneMoments = moments.filter((m) => m.id.startsWith("media-"));
 
   const hasStory = Boolean(project.story?.visible && project.story.text);
-  const hasAhora = daysAging !== null || Boolean(latestMoment) || Boolean(latestNote);
+  // Bought but not filled yet: the page still opens on its hero, saying so.
+  const planning = project.status === "planning" && !project.startDate;
+  const hasAhora = planning || daysAging !== null || Boolean(latestMoment) || Boolean(latestNote);
   const hasEvolucion = operations.length > 0 || standaloneMoments.length > 0 || Boolean(bottling) || Boolean(estimatedDays);
   const hasBarrica = Boolean(barrel);
   const hasDescubri = Boolean(originPlace) || varietyCards.length > 0 || wineLayers.length > 0 || Boolean(agingCard);
@@ -258,9 +263,9 @@ export default async function PublicWinePage({ params }: { params: Promise<{ tok
               vintage={project.vintage}
               barrelNumber={barrel?.number ?? null}
               customerName={project.customer?.name ?? null}
-              statusLabel={bottling ? "Embotellado" : agingEnded ? "Crianza finalizada" : "En crianza"}
+              statusLabel={bottling ? "Embotellado" : agingEnded ? "Crianza finalizada" : planning ? "En definición" : "En crianza"}
             />
-            <NowPanel
+            {!planning && <NowPanel
               startDate={project.startDate}
               daysAging={daysAging ?? 0}
               progress={progress}
@@ -277,7 +282,7 @@ export default async function PublicWinePage({ params }: { params: Promise<{ tok
                     }
                   : null
               }
-            />
+            />}
             {(() => {
               // "Lo último": whichever is newer — the latest task/moment (unchanged) or the winery's latest note.
               const latest = pickLatest(latestMoment, latestNote);
@@ -325,6 +330,7 @@ export default async function PublicWinePage({ params }: { params: Promise<{ tok
             barrel: barrel?.number ?? "",
             oak: barrelCard?.title ?? "",
           }}
+          stateLabel={project.status === "planning" && !project.startDate ? "En definición" : "En crianza"}
         />
 
         {/* "Mi cuenta": a neutral entry point only — no financial data is rendered or sent with this page. */}

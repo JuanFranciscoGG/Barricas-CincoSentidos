@@ -6,7 +6,7 @@ export function WineFooter({ children }: { children?: React.ReactNode }) {
       <Image src="/brand/hand-mark.png" alt="" width={20} height={20} />
       <div className="mt-3.5" style={{ fontSize: 18, color: "rgba(239,234,224,.8)" }}>Cinco Sentidos</div>
       <div className="cs-sans" style={{ marginTop: 5, fontSize: 9.5, letterSpacing: "0.18em" }}>
-        AGRELO · LUJÁN DE CUYO · MENDOZA
+        PJE. SCARAMELLA 500 · RUSSELL · MENDOZA
       </div>
       <div className="mt-[18px] italic" style={{ fontSize: 15, color: "rgba(239,234,224,.42)" }}>
         Volvé el mes que viene: algo habrá cambiado.

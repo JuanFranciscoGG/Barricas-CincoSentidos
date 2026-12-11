@@ -10,6 +10,7 @@ import { NoteForm, RefundForm } from "@/components/finance/Actions";
 import { ObligationTable, PaymentTable, RequestTable } from "@/components/finance/Tables";
 import { Empty, Kpi, Money, QuickLink, SectionTitle, pick } from "@/components/finance/ui";
 import { AUDIT_LABELS } from "@/lib/finance/labels";
+import { formatDateTime } from "@/lib/dates";
 
 type Group = { key: string; title: string; subtitle?: string; rows: ObligationRow[] };
 
@@ -130,7 +131,7 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
             {notes.map((n) => (
               <li key={n.id} className="text-sm border-l-2 border-line pl-3">
                 <div className="whitespace-pre-line">{n.body}</div>
-                <div className="text-xs text-ink-faint">{n.createdByName ?? "—"} · {n.createdAt.toLocaleString("es-AR", { timeZone: "America/Argentina/Buenos_Aires" })}</div>
+                <div className="text-xs text-ink-faint">{n.createdByName ?? "—"} · {formatDateTime(n.createdAt)}</div>
               </li>
             ))}
           </ul>
@@ -141,7 +142,7 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
             <ul className="flex flex-col gap-1.5 text-xs max-h-[420px] overflow-y-auto">
               {history.map((h) => (
                 <li key={h.id} className="border-b border-line pb-1.5">
-                  <span className="text-ink-faint">{h.createdAt.toLocaleString("es-AR", { timeZone: "America/Argentina/Buenos_Aires" })}</span> · {h.actorName ?? h.actorType} · <span className="font-medium">{AUDIT_LABELS[h.action] ?? h.action}</span>
+                  <span className="text-ink-faint">{formatDateTime(h.createdAt)}</span> · {h.actorName ?? h.actorType} · <span className="font-medium">{AUDIT_LABELS[h.action] ?? h.action}</span>
                 </li>
               ))}
               {history.length === 0 && <li className="text-ink-faint">Sin movimientos.</li>}

@@ -22,6 +22,7 @@ import { removeBarrelCoverAction, saveBarrelCoverAction } from "@/lib/actions/ba
 import { DEFAULT_COVER, resolveCover } from "@/lib/barrel-cover";
 import { barrelPinBadge } from "@/app/dashboard/owners/status";
 import { PinReveal } from "@/components/owners/PinReveal";
+import { formatDateTime, formatTime } from "@/lib/dates";
 
 /**
  * Admin view of one barrel's ownership: the SHARED PIN, who is assigned,
@@ -91,11 +92,11 @@ export default async function BarrelAccessPage({ params }: { params: Promise<{ i
             <dt className="text-ink-faint">Enlace pendiente</dt>
             <dd>
               {tokenLive
-                ? `${lastToken.purpose === "reset" ? "Restablecimiento" : "Activación"} válido hasta ${lastToken.expiresAt.toLocaleString("es-AR")}`
+                ? `${lastToken.purpose === "reset" ? "Restablecimiento" : "Activación"} válido hasta ${formatDateTime(lastToken.expiresAt)}`
                 : "Ninguno"}
             </dd>
             <dt className="text-ink-faint">Intentos fallidos</dt>
-            <dd>{locked ? `Bloqueado hasta ${barrel.lockedUntil!.toLocaleTimeString("es-AR")}` : barrel.failedPinAttempts}</dd>
+            <dd>{locked ? `Bloqueado hasta ${formatTime(barrel.lockedUntil!)}` : barrel.failedPinAttempts}</dd>
           </dl>
           <p className="text-xs text-ink-faint mt-3">
             Solo Dirección puede ver el PIN; se guarda cifrado y cada consulta queda en la auditoría. Los PIN configurados antes de esta
@@ -283,7 +284,7 @@ export default async function BarrelAccessPage({ params }: { params: Promise<{ i
                 )}
                 {gifts.map((g) => (
                   <tr key={g.id}>
-                    <td className="px-5 py-2.5 text-ink-faint whitespace-nowrap">{g.createdAt.toLocaleString("es-AR")}</td>
+                    <td className="px-5 py-2.5 text-ink-faint whitespace-nowrap">{formatDateTime(g.createdAt)}</td>
                     <td className="px-5 py-2.5">{g.owner.name}</td>
                     <td className="px-5 py-2.5">{g.recipientName}</td>
                     <td className="px-5 py-2.5 text-ink-soft">{g.message || "—"}</td>

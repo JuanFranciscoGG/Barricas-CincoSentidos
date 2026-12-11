@@ -28,7 +28,6 @@ export function KnowYourBarrel({ story, barrelNumber }: { story: BarrelStory; ba
 
   const extra = [
     story.technical.length > 0 && { key: "ficha", title: "Ficha técnica" },
-    story.sources.length > 0 && { key: "fuentes", title: "Fuentes oficiales" },
   ].filter((x): x is { key: string; title: string } => Boolean(x));
 
   return (
@@ -87,8 +86,7 @@ export function KnowYourBarrel({ story, barrelNumber }: { story: BarrelStory; ba
 
         {extra.map((x) => (
           <Accordion key={x.key} id={`tu-barrica-${x.key}`} title={x.title} small open={Boolean(open[x.key])} onToggle={() => toggle(x.key)}>
-            {x.key === "ficha" ? (
-              <dl className="grid m-0" style={{ gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,240px),1fr))", borderTop: "1px solid var(--cs-line-strong)" }}>
+            <dl className="grid m-0" style={{ gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,240px),1fr))", borderTop: "1px solid var(--cs-line-strong)" }}>
                 {story.technical.map((t, i) => (
                   <div key={`${t.label}-${i}`} style={{ padding: "12px 14px 12px 0", borderBottom: "1px solid var(--cs-line)" }}>
                     <dt className="cs-sans" style={{ fontSize: 10, letterSpacing: "0.14em", color: "var(--cs-ink-faint)" }}>{t.label.toUpperCase()}</dt>
@@ -96,27 +94,6 @@ export function KnowYourBarrel({ story, barrelNumber }: { story: BarrelStory; ba
                   </div>
                 ))}
               </dl>
-            ) : (
-              <>
-                <ul className="m-0 p-0 list-none">
-                  {story.sources.map((s) => (
-                    <li key={s.url} style={{ padding: "10px 0", borderBottom: "1px solid var(--cs-line)" }}>
-                      <a href={s.url} target="_blank" rel="noopener noreferrer" style={{ fontSize: 16, lineHeight: 1.4, textDecoration: "underline", textUnderlineOffset: 3 }}>
-                        {s.title}
-                        <span className="sr-only"> (se abre en una pestaña nueva)</span>
-                      </a>
-                      <span className="block cs-sans" style={{ marginTop: 3, fontSize: 11, color: "var(--cs-ink-faint)" }}>
-                        {s.publisher ?? new URL(s.url).hostname}
-                        {s.secondary ? " · fuente secundaria" : ""}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-                <p className="cs-sans" style={{ margin: "14px 0 0", fontSize: 12, lineHeight: 1.5, color: "var(--cs-ink-faint)" }}>
-                  Información publicada por los fabricantes y revisada por Bodega Cinco Sentidos. Los aportes descriptos son potenciales: el resultado final depende del vino y de su crianza.
-                </p>
-              </>
-            )}
           </Accordion>
         ))}
       </div>

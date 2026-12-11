@@ -115,7 +115,11 @@ describe("edit project", () => {
     assert.equal(a.alcohol, null);
     assert.equal(a.vintage, null);
     await assert.rejects(() => edit.updateProject(p.id, { ...base, name: "   " }), edit.EditError);
-    await assert.rejects(() => edit.updateProject(p.id, { ...base, variety: "" }), edit.EditError);
+    // An older wine without a variety from Conocimiento keeps its free-text one…
+    await edit.updateProject(p.id, { ...base, variety: "" });
+    assert.equal((await prisma.wineProject.findUniqueOrThrow({ where: { id: p.id } })).variety, "Malbec");
+    // …and a variety key must be a variety saved in Conocimiento.
+    await assert.rejects(() => edit.updateProject(p.id, { ...base, varietyKnowledgeKey: "no-existe" }), edit.EditError);
   });
 
   it("rejects invalid data and writes nothing", async () => {

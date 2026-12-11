@@ -7,6 +7,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { dateToIso, decimalToMilli, type IsoDate } from "./money";
 import { todayInArgentina } from "./compute";
+import { confirmDuePeriodicObligations } from "./service";
 import {
   addToTotals,
   bucketOf,
@@ -135,6 +136,9 @@ function toRow(o: ObligationWithRefs, today: IsoDate): ObligationRow {
 }
 
 export async function loadObligations(where: Prisma.FinObligationWhereInput = {}, today = todayInArgentina()): Promise<ObligationRow[]> {
+  // Every screen that shows balances reads through here: recurring installments whose date has
+  // arrived are confirmed first, so staff and customers never see this month's fee as "estimated".
+  await confirmDuePeriodicObligations();
   const rows = await prisma.finObligation.findMany({ where, include: obligationInclude, orderBy: [{ dueDate: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }] });
   return rows.map((o) => toRow(o, today));
 }

@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { requireFinance } from "@/lib/finance/guard";
 import { AUDIT_LABELS } from "@/lib/finance/labels";
 import { SectionTitle, Empty, td, th } from "@/components/finance/ui";
+import { formatDateTime } from "@/lib/dates";
 
 const PAGE = 100;
 
@@ -40,7 +41,7 @@ export default async function FinanceAuditPage({ searchParams }: { searchParams:
             <tbody className="divide-y divide-line">
               {entries.map((e) => (
                 <tr key={e.id}>
-                  <td className={`${td} whitespace-nowrap tabular-nums`}>{e.createdAt.toLocaleString("es-AR", { timeZone: "America/Argentina/Buenos_Aires", dateStyle: "short", timeStyle: "short" })}</td>
+                  <td className={`${td} whitespace-nowrap tabular-nums`}>{formatDateTime(e.createdAt)}</td>
                   <td className={td}>{e.actorName ?? (e.actorType === "owner" ? "Cliente" : e.actorType)}</td>
                   <td className={td}>{AUDIT_LABELS[e.action] ?? e.action}</td>
                   <td className={td}>{e.targetType === "Owner" && e.targetId ? <Link className="underline" href={`/dashboard/finanzas/cuentas/${e.targetId}`}>{ownerName.get(e.targetId) ?? "Cliente"}</Link> : e.targetType === "FinPayment" && e.targetId ? <Link className="underline" href={`/dashboard/finanzas/pagos/${e.targetId}`}>Pago</Link> : e.targetType ?? ""}</td>

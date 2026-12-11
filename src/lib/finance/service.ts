@@ -617,6 +617,35 @@ export async function confirmScheduled(obligationIds: string[], actor: Actor, du
   });
 }
 
+/**
+ * Recurring installments (monthly maintenance) are created as "estimated" with a due date each.
+ * When that date arrives they are certain, so they become owed on their own instead of staff
+ * confirming every month by hand. Only concepts billed periodically: bottling and other estimates
+ * keep waiting for staff, because their amount depends on what actually happens.
+ * Idempotent and cheap (one indexed query when there is nothing to do); audited as the system.
+ */
+export async function confirmDuePeriodicObligations(today: IsoDate = todayInArgentina()): Promise<number> {
+  const due = await prisma.finObligation.findMany({
+    where: { status: "scheduled", dueDate: { lte: isoToDate(today) }, charge: { status: "active", concept: { billingTrigger: "periodic" } } },
+    select: { id: true },
+    take: 500,
+  });
+  if (!due.length) return 0;
+  const system: Actor = { type: "system", name: "Confirmación automática" };
+  return prisma.$transaction(async (tx) => {
+    let count = 0;
+    for (const { id } of due) {
+      // Re-checked inside the transaction: two concurrent page loads never confirm twice.
+      const moved = await tx.finObligation.updateMany({ where: { id, status: "scheduled" }, data: { status: "confirmed", confirmedAt: new Date() } });
+      if (!moved.count) continue;
+      const o = await tx.finObligation.findUniqueOrThrow({ where: { id }, include: { charge: { select: { label: true } } } });
+      await auditTx(tx, system, "finance.obligation_auto_confirmed", { type: "Owner", id: o.ownerId }, { obligationId: id, label: o.charge.label, installment: `${o.installmentNo}/${o.installmentCount}`, dueDate: dateToIso(o.dueDate) });
+      count++;
+    }
+    return count;
+  });
+}
+
 export async function setDueDate(obligationId: string, dueDate: IsoDate | null, reason: string, actor: Actor) {
   if (dueDate) assertDate(dueDate, "vencimiento");
   const why = clean(reason, 500);
@@ -1077,7 +1106,7 @@ export async function addAccountNote(ownerId: string, body: string, actor: Actor
   });
 }
 
-export const SETTING_KEYS = ["payment_instructions"] as const;
+export const SETTING_KEYS = ["payment_instructions", "auto_templates"] as const;
 
 export async function setSetting(key: (typeof SETTING_KEYS)[number], value: string, actor: Actor) {
   if (!SETTING_KEYS.includes(key)) throw new FinanceError("Ajuste inválido.");
@@ -1087,6 +1116,19 @@ export async function setSetting(key: (typeof SETTING_KEYS)[number], value: stri
     await tx.finSetting.upsert({ where: { key }, create: { key, value: v, updatedById: actor.id ?? null }, update: { value: v, updatedById: actor.id ?? null } });
     await auditTx(tx, actor, "finance.setting_changed", { type: "FinSetting", id: key }, { before: before?.value ?? null, after: v });
   });
+}
+
+/**
+ * Which template is applied on its own to the 1st, 2nd–3rd and 4th wine of a barrel
+ * (src/lib/finance/auto-charges.ts). "" = none for that wine.
+ */
+export async function setAutoTemplates(map: Record<"1" | "2" | "4", string>, actor: Actor) {
+  const ids = Object.values(map).filter(Boolean);
+  if (ids.length) {
+    const found = await prisma.finTemplate.count({ where: { id: { in: [...new Set(ids)] }, active: true } });
+    if (found !== new Set(ids).size) throw new FinanceError("Elegí plantillas activas.");
+  }
+  return setSetting("auto_templates", JSON.stringify({ "1": map["1"] ?? "", "2": map["2"] ?? "", "4": map["4"] ?? "" }), actor);
 }
 
 export async function savePaymentMethod(id: string | null, m: { name: string; active: boolean; sortOrder?: number }, actor: Actor) {

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { requireAdminSession } from "@/lib/auth-guard";
 import { listRegionOptions } from "@/lib/regions";
+import { listVarietyOptions } from "@/lib/varieties";
 import { barrelPath } from "@/lib/admin-routes";
 import { toDateInputValue } from "@/lib/dates";
 import { wineLabel } from "@/lib/productions";
@@ -21,7 +22,7 @@ export default async function NewProductionPage({ params }: { params: Promise<{ 
 
   const [regions, varieties] = await Promise.all([
     listRegionOptions(),
-    prisma.knowledgeEntry.findMany({ where: { topic: { key: "variety" }, status: "published" }, orderBy: { title: "asc" } }),
+    listVarietyOptions(),
   ]);
   const currentLabel = `${current.name} (${wineLabel(current)})`;
 
@@ -48,7 +49,7 @@ export default async function NewProductionPage({ params }: { params: Promise<{ 
             needsAgingEnd={!current.agingEndDate}
             today={toDateInputValue(new Date())}
             regions={regions}
-            varieties={varieties.map((v) => ({ key: v.key, title: v.title }))}
+            varieties={varieties}
           />
         </div>
       </Card>

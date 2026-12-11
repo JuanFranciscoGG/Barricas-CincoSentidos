@@ -1,8 +1,8 @@
 "use client";
 
+import { ActionForm, SubmitButton } from "@/components/ui/ActionForm";
 import { useState } from "react";
 import { logOperation } from "@/lib/actions/operations";
-import { Button } from "@/components/ui/Button";
 import { Field, Input, Select, Textarea } from "@/components/ui/Field";
 
 interface OperationTypeOpt {
@@ -60,7 +60,7 @@ export function LogForm({
   const isLab = selectedType?.systemKey === "lab";
 
   return (
-    <form action={logOperation} className="flex flex-col gap-6">
+    <ActionForm action={logOperation} className="flex flex-col gap-6">
       <input type="hidden" name="projectId" value={projectId} />
       <input type="hidden" name="operationTypeId" value={selectedType?.id ?? ""} />
 
@@ -206,8 +206,7 @@ export function LogForm({
       </div>
 
       <div className="flex gap-3">
-        <Button
-          type="submit"
+        <SubmitButton
           name="redirectMode"
           value="done"
           disabled={!selectedType}
@@ -215,9 +214,8 @@ export function LogForm({
           className="flex-1 py-3.5 text-base"
         >
           Guardar
-        </Button>
-        <Button
-          type="submit"
+        </SubmitButton>
+        <SubmitButton
           name="redirectMode"
           value="again"
           disabled={!selectedType}
@@ -226,8 +224,8 @@ export function LogForm({
           className="flex-1 py-3.5 text-base"
         >
           Guardar y cargar otra
-        </Button>
+        </SubmitButton>
       </div>
-    </form>
+    </ActionForm>
   );
 }
