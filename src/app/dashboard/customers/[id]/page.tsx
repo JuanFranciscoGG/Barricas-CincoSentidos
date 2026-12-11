@@ -1,21 +1,22 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { listRegionOptions } from "@/lib/regions";
 import { Card, CardTitle } from "@/components/ui/Card";
-import { Field, Input, Select } from "@/components/ui/Field";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { PROJECT_STATUS_LABELS, type ProjectStatus } from "@/lib/enums";
-import { createProject } from "@/lib/actions/projects";
+import { NewBarrelForm } from "@/components/project/NewBarrelForm";
 import { requireStaffSession } from "@/lib/auth-guard";
 
 export default async function CustomerDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ alta?: string }>;
 }) {
-  await requireStaffSession();
+  const { alta } = await searchParams;
+  const isAdmin = (await requireStaffSession()).role === "owner_admin";
   const { id } = await params;
   const customer = await prisma.customer.findUnique({ where: { id } });
   if (!customer) notFound();
@@ -23,7 +24,7 @@ export default async function CustomerDetailPage({
   // Grouped by BARREL (permanent): each barrel lists every wine made in it,
   // current one first, then the previous ones from newest to oldest.
   const wineInclude = { bottling: { orderBy: [{ bottlingDate: "desc" as const }, { createdAt: "desc" as const }], take: 1 } };
-  const [barrels, looseProjects, regions] = await Promise.all([
+  const [barrels, looseProjects] = await Promise.all([
     prisma.barrel.findMany({
       where: { OR: [{ project: { customerId: id } }, { productions: { some: { customerId: id } } }] },
       orderBy: { number: "asc" },
@@ -34,12 +35,19 @@ export default async function CustomerDetailPage({
     }),
     // Projects that never had a barrel (should not happen, kept so nothing is hidden).
     prisma.wineProject.findMany({ where: { customerId: id, barrelId: null, barrels: { none: {} } }, orderBy: { createdAt: "desc" } }),
-    listRegionOptions(),
   ]);
   const fmt = (d: Date) => d.toLocaleDateString("es-AR", { day: "numeric", month: "short", year: "numeric" });
 
   return (
     <div className="flex flex-col gap-8">
+      {alta === "barrica" && (
+        <div className="rounded-md bg-sev-low-bg text-sev-low px-4 py-2.5 text-sm">Cliente creado. Seguí con su barrica en «Nueva barrica».</div>
+      )}
+      {alta === "coduenio" && (
+        <div className="rounded-md bg-sev-low-bg text-sev-low px-4 py-2.5 text-sm">
+          Cliente creado. Para sumarlo como codueño, abrí la barrica y en «Acceso, dueños e inventario» usá «Agregar dueño».
+        </div>
+      )}
       <div className="flex items-start justify-between gap-4">
         <div>
           <Link href="/dashboard/customers" className="text-sm text-ink-faint hover:text-brass-strong">
@@ -127,37 +135,12 @@ export default async function CustomerDetailPage({
           )}
         </div>
 
-        <Card>
+        <Card id="nueva-barrica" className={`scroll-mt-6 ${alta === "barrica" ? "ring-2 ring-brass" : ""}`}>
           <CardTitle>Nueva barrica</CardTitle>
           <p className="text-xs text-ink-faint mt-1">Crea la barrica con su primer vino. Los vinos siguientes se inician desde la barrica.</p>
-          <form action={createProject} className="flex flex-col gap-3 mt-3">
-            <input type="hidden" name="customerId" value={customer.id} />
-            <Field label="Nombre del vino" htmlFor="name">
-              <Input id="name" name="name" placeholder="Ej. El Malbec Demo" required />
-            </Field>
-            <Field label="Variedad" htmlFor="variety">
-              <Input id="variety" name="variety" placeholder="Malbec" required />
-            </Field>
-            <Field label="Añada" htmlFor="vintage">
-              <Input id="vintage" name="vintage" type="number" placeholder="2026" />
-            </Field>
-            <Field label="Región" htmlFor="originKnowledgeKey" hint="Solo las regiones guardadas en Conocimiento.">
-              <Select id="originKnowledgeKey" name="originKnowledgeKey" defaultValue="">
-                <option value="">Sin región por ahora</option>
-                {regions.map((r) => (
-                  <option key={r.key} value={r.key}>
-                    {r.locationLine ? `${r.title} — ${r.locationLine}` : r.title}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <Field label="Número de barrica" htmlFor="barrelNumber">
-              <Input id="barrelNumber" name="barrelNumber" placeholder="CS-025" required />
-            </Field>
-            <Button type="submit" className="mt-1">
-              Crear barrica
-            </Button>
-          </form>
+          <div className="mt-3">
+            <NewBarrelForm isAdmin={isAdmin} customerId={customer.id} />
+          </div>
         </Card>
       </div>
     </div>

@@ -1,3 +1,4 @@
+import { ActionForm, SubmitButton } from "@/components/ui/ActionForm";
 import { prisma } from "@/lib/prisma";
 import { Card, CardTitle } from "@/components/ui/Card";
 import { Field, Input, Select, Textarea } from "@/components/ui/Field";
@@ -102,7 +103,7 @@ export default async function OperationTypesPage() {
 
                     <div className="mt-4 flex flex-col gap-4 pb-1">
                       {t.description && <p className="text-sm text-ink-soft">{t.description}</p>}
-                      <form action={updateOperationType} className="flex flex-col gap-3">
+                      <ActionForm action={updateOperationType} className="flex flex-col gap-3">
                         <input type="hidden" name="id" value={t.id} />
                         <Field label="Nombre" htmlFor={`name-${t.id}`}>
                           <Input id={`name-${t.id}`} name="name" defaultValue={t.name} required />
@@ -134,11 +135,11 @@ export default async function OperationTypesPage() {
                           Visible para el cliente por defecto
                         </label>
                         <div>
-                          <Button type="submit" size="sm">
+                          <SubmitButton size="sm">
                             Guardar cambios
-                          </Button>
+                          </SubmitButton>
                         </div>
-                      </form>
+                      </ActionForm>
 
                       <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
                         <form action={setOperationTypeActive}>
@@ -170,7 +171,7 @@ export default async function OperationTypesPage() {
 
         <Card>
           <CardTitle>Nuevo tipo</CardTitle>
-          <form action={createOperationType} className="flex flex-col gap-3 mt-3">
+          <ActionForm resetOnSuccess action={createOperationType} className="flex flex-col gap-3 mt-3">
             <Field label="Nombre" htmlFor="name">
               <Input id="name" name="name" placeholder="Ej. Descube" required />
             </Field>
@@ -187,11 +188,11 @@ export default async function OperationTypesPage() {
               <input type="checkbox" name="defaultCustomerVisible" className="accent-brass" />
               Visible para el cliente por defecto
             </label>
-            <Button type="submit" className="mt-1">
+            <SubmitButton className="mt-1">
               Crear tipo
-            </Button>
+            </SubmitButton>
             <p className="text-xs text-ink-faint">Se agrega al final; subilo con ▲ donde corresponda.</p>
-          </form>
+          </ActionForm>
         </Card>
       </div>
     </div>

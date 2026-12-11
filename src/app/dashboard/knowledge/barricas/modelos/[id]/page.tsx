@@ -1,9 +1,9 @@
+import { ActionForm, SubmitButton } from "@/components/ui/ActionForm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { requireAdminSession } from "@/lib/auth-guard";
 import { Card, CardTitle } from "@/components/ui/Card";
-import { Button } from "@/components/ui/Button";
 import { Field, Select } from "@/components/ui/Field";
 import { ChaptersEditor, IdentificationBadge, LibraryNav, LibraryStatusSelect, SavedNotice, SourcesEditor, StatusBadge, TextField } from "@/components/library/LibraryForms";
 import { saveModel, saveVariant } from "@/lib/actions/barrel-library";
@@ -60,7 +60,7 @@ export default async function ModelPage({
 
       <Card>
         <CardTitle>Ficha del modelo</CardTitle>
-        <form action={saveModel.bind(null, m?.id ?? null)} className="grid sm:grid-cols-2 gap-4 mt-3">
+        <ActionForm action={saveModel.bind(null, m?.id ?? null)} className="grid sm:grid-cols-2 gap-4 mt-3">
           <TextField name="name" label="Nombre oficial" value={m?.name} />
           <Field label="Tonelería" htmlFor="cooperageId">
             <Select id="cooperageId" name="cooperageId" defaultValue={cooperageId} required>
@@ -104,9 +104,9 @@ export default async function ModelPage({
             <input type="checkbox" name="markVerified" /> Marcar como verificado hoy
           </label>
           <div className="sm:col-span-2">
-            <Button type="submit">Guardar modelo</Button>
+            <SubmitButton>Guardar modelo</SubmitButton>
           </div>
-        </form>
+        </ActionForm>
       </Card>
 
       {m && (
@@ -163,7 +163,7 @@ export default async function ModelPage({
 function VariantForm({ modelId, variant }: { modelId: string; variant: { id: string; name: string; toastCode: string | null; description: string | null; internalNotes: string | null; status: string } | null }) {
   const p = variant?.id ?? "new";
   return (
-    <form action={saveVariant.bind(null, modelId, variant?.id ?? null)} className="grid sm:grid-cols-2 gap-3">
+    <ActionForm action={saveVariant.bind(null, modelId, variant?.id ?? null)} className="grid sm:grid-cols-2 gap-3">
       <TextField name="name" label="Nombre" value={variant?.name} idPrefix={`v-${p}-`} />
       <TextField name="toastCode" label="Código de tostado (documentado)" value={variant?.toastCode} idPrefix={`v-${p}-`} />
       <div className="sm:col-span-2"><TextField name="description" label="Significado / efecto según el fabricante" value={variant?.description} long idPrefix={`v-${p}-`} /></div>
@@ -172,8 +172,8 @@ function VariantForm({ modelId, variant }: { modelId: string; variant: { id: str
         <LibraryStatusSelect id={`status-${p}`} value={variant?.status ?? "draft"} />
       </Field>
       <div className="self-end">
-        <Button type="submit" size="sm">{variant ? "Guardar variante" : "Crear variante"}</Button>
+        <SubmitButton size="sm">{variant ? "Guardar variante" : "Crear variante"}</SubmitButton>
       </div>
-    </form>
+    </ActionForm>
   );
 }

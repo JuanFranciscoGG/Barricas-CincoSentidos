@@ -156,7 +156,9 @@ export default async function PublicWinePage({ params }: { params: Promise<{ tok
   const standaloneMoments = moments.filter((m) => m.id.startsWith("media-"));
 
   const hasStory = Boolean(project.story?.visible && project.story.text);
-  const hasAhora = daysAging !== null || Boolean(latestMoment) || Boolean(latestNote);
+  // Bought but not filled yet: the page still opens on its hero, saying so.
+  const planning = project.status === "planning" && !project.startDate;
+  const hasAhora = planning || daysAging !== null || Boolean(latestMoment) || Boolean(latestNote);
   const hasEvolucion = operations.length > 0 || standaloneMoments.length > 0 || Boolean(bottling) || Boolean(estimatedDays);
   const hasBarrica = Boolean(barrel);
   const hasDescubri = Boolean(originPlace) || varietyCards.length > 0 || wineLayers.length > 0 || Boolean(agingCard);
@@ -261,9 +263,9 @@ export default async function PublicWinePage({ params }: { params: Promise<{ tok
               vintage={project.vintage}
               barrelNumber={barrel?.number ?? null}
               customerName={project.customer?.name ?? null}
-              statusLabel={bottling ? "Embotellado" : agingEnded ? "Crianza finalizada" : "En crianza"}
+              statusLabel={bottling ? "Embotellado" : agingEnded ? "Crianza finalizada" : planning ? "En definición" : "En crianza"}
             />
-            <NowPanel
+            {!planning && <NowPanel
               startDate={project.startDate}
               daysAging={daysAging ?? 0}
               progress={progress}
@@ -280,7 +282,7 @@ export default async function PublicWinePage({ params }: { params: Promise<{ tok
                     }
                   : null
               }
-            />
+            />}
             {(() => {
               // "Lo último": whichever is newer — the latest task/moment (unchanged) or the winery's latest note.
               const latest = pickLatest(latestMoment, latestNote);
@@ -328,6 +330,7 @@ export default async function PublicWinePage({ params }: { params: Promise<{ tok
             barrel: barrel?.number ?? "",
             oak: barrelCard?.title ?? "",
           }}
+          stateLabel={project.status === "planning" && !project.startDate ? "En definición" : "En crianza"}
         />
 
         {/* "Mi cuenta": a neutral entry point only — no financial data is rendered or sent with this page. */}

@@ -1,8 +1,8 @@
+import { ActionForm, SubmitButton } from "@/components/ui/ActionForm";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { Card, CardTitle } from "@/components/ui/Card";
 import { Field, Input } from "@/components/ui/Field";
-import { Button } from "@/components/ui/Button";
 import { createCustomer } from "@/lib/actions/customers";
 import { requireStaffSession } from "@/lib/auth-guard";
 
@@ -50,7 +50,7 @@ export default async function CustomersPage() {
 
         <Card>
           <CardTitle>Nuevo cliente</CardTitle>
-          <form action={createCustomer} className="flex flex-col gap-3 mt-3">
+          <ActionForm action={createCustomer} className="flex flex-col gap-3 mt-3">
             <Field label="Nombre" htmlFor="name">
               <Input id="name" name="name" required />
             </Field>
@@ -63,10 +63,15 @@ export default async function CustomersPage() {
             <Field label="País" htmlFor="country">
               <Input id="country" name="country" />
             </Field>
-            <Button type="submit" className="mt-1">
-              Crear cliente
-            </Button>
-          </form>
+            <div className="flex flex-wrap gap-2 mt-1">
+              <SubmitButton name="next" value="barrel">
+                Crear y seguir con la barrica
+              </SubmitButton>
+              <SubmitButton name="next" value="only" variant="secondary" pendingLabel="Creando…">
+                Solo crear (codueño)
+              </SubmitButton>
+            </div>
+          </ActionForm>
         </Card>
       </div>
     </div>

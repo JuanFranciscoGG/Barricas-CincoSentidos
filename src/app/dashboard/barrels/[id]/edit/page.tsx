@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { listRegionOptions } from "@/lib/regions";
+import { listVarietyOptions } from "@/lib/varieties";
 import { requireStaffSession } from "@/lib/auth-guard";
 import { Card, CardTitle } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
@@ -45,7 +46,7 @@ export default async function EditProjectPage({
   const [types, regions, varieties] = await Promise.all([
     prisma.operationType.findMany({ orderBy: [{ sortOrder: "asc" }, { name: "asc" }] }),
     listRegionOptions(project.originKnowledgeKey),
-    prisma.knowledgeEntry.findMany({ where: { topic: { key: "variety" }, OR: [{ status: "published" }, { key: project.varietyKnowledgeKey ?? "" }] }, orderBy: { title: "asc" } }),
+    listVarietyOptions(project.varietyKnowledgeKey),
   ]);
 
   return (
@@ -67,7 +68,7 @@ export default async function EditProjectPage({
             action={updateProjectAction.bind(null, project.id)}
             regions={regions}
             legacyOrigin={project.originKnowledgeKey ? null : project.origin}
-            varieties={varieties.map((r) => ({ key: r.key, title: r.title }))}
+            varieties={varieties}
             values={{
               name: project.name,
               variety: project.variety,

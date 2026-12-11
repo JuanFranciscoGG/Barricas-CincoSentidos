@@ -1,3 +1,4 @@
+import { ActionForm, SubmitButton } from "@/components/ui/ActionForm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
@@ -38,7 +39,7 @@ export default async function KnowledgeCategoryPage({
           <summary className="text-sm text-ink-faint hover:text-ink cursor-pointer select-none">
             Renombrar categoría
           </summary>
-          <form
+          <ActionForm
             action={renameKnowledgeCategory}
             className="flex items-center gap-2 mt-2 max-w-sm"
           >
@@ -49,10 +50,10 @@ export default async function KnowledgeCategoryPage({
               required
               className="w-full rounded-md border border-line bg-surface-2 px-3 py-2 text-sm text-ink focus:outline-2 focus:outline-brass focus:border-brass"
             />
-            <Button type="submit" variant="secondary" size="sm">
+            <SubmitButton variant="secondary" size="sm">
               Guardar
-            </Button>
-          </form>
+            </SubmitButton>
+          </ActionForm>
         </details>
       </div>
 

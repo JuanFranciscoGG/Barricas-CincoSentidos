@@ -1,5 +1,6 @@
 "use server";
 
+import { guardForm, type FormState } from "@/lib/form-state";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
@@ -47,36 +48,42 @@ function parseSourceLines(raw: string): { label: string; url: string }[] {
 // Categories (KnowledgeTopic)
 // ---------------------------------------------------------------------------
 
-export async function createKnowledgeCategory(formData: FormData) {
-  await requireStaffSession();
+export async function createKnowledgeCategory(_prev: FormState, formData: FormData): Promise<FormState> {
+  return guardForm(async () => {
+    await requireStaffSession();
 
-  const label = String(formData.get("label") || "").trim();
-  if (!label) throw new Error("La categoría necesita un nombre.");
+    const label = String(formData.get("label") || "").trim();
+    if (!label) throw new Error("La categoría necesita un nombre.");
 
-  let key = slugify(label);
-  if (!key) throw new Error("Ese nombre no genera una clave válida.");
-  // Guarantee uniqueness without surfacing the internal key to the admin.
-  for (let suffix = 2; await prisma.knowledgeTopic.findUnique({ where: { key } }); suffix++) {
-    key = `${slugify(label)}-${suffix}`;
-  }
+    let key = slugify(label);
+    if (!key) throw new Error("Ese nombre no genera una clave válida.");
+    // Guarantee uniqueness without surfacing the internal key to the admin.
+    for (let suffix = 2; await prisma.knowledgeTopic.findUnique({ where: { key } }); suffix++) {
+      key = `${slugify(label)}-${suffix}`;
+    }
 
-  const count = await prisma.knowledgeTopic.count();
-  await prisma.knowledgeTopic.create({ data: { key, label, sortOrder: count } });
+    const count = await prisma.knowledgeTopic.count();
+    await prisma.knowledgeTopic.create({ data: { key, label, sortOrder: count } });
 
-  revalidatePath("/dashboard/knowledge");
+    revalidatePath("/dashboard/knowledge");
+    return { notice: "Categoría creada." };
+  });
 }
 
-export async function renameKnowledgeCategory(formData: FormData) {
-  await requireStaffSession();
+export async function renameKnowledgeCategory(_prev: FormState, formData: FormData): Promise<FormState> {
+  return guardForm(async () => {
+    await requireStaffSession();
 
-  const id = String(formData.get("id"));
-  const label = String(formData.get("label") || "").trim();
-  if (!id || !label) throw new Error("Falta el nombre de la categoría.");
+    const id = String(formData.get("id"));
+    const label = String(formData.get("label") || "").trim();
+    if (!id || !label) throw new Error("Falta el nombre de la categoría.");
 
-  const topic = await prisma.knowledgeTopic.update({ where: { id }, data: { label } });
+    const topic = await prisma.knowledgeTopic.update({ where: { id }, data: { label } });
 
-  revalidatePath("/dashboard/knowledge");
-  revalidatePath(`/dashboard/knowledge/${topic.key}`);
+    revalidatePath("/dashboard/knowledge");
+    revalidatePath(`/dashboard/knowledge/${topic.key}`);
+    return { notice: "Nombre guardado." };
+  });
 }
 
 export async function moveKnowledgeCategory(formData: FormData) {
@@ -105,80 +112,84 @@ export async function moveKnowledgeCategory(formData: FormData) {
 // Entries (KnowledgeEntry)
 // ---------------------------------------------------------------------------
 
-export async function createKnowledgeEntry(formData: FormData) {
-  const session = await requireStaffSession();
+export async function createKnowledgeEntry(_prev: FormState, formData: FormData): Promise<FormState> {
+  return guardForm(async () => {
+    const session = await requireStaffSession();
 
-  const topicId = String(formData.get("topicId"));
-  const key = String(formData.get("key") || "").trim().toLowerCase().replace(/\s+/g, "-");
-  const title = String(formData.get("title") || "").trim();
-  const locationLine = String(formData.get("locationLine") || "") || null;
-  const teaser = String(formData.get("teaser") || "").trim() || null;
-  const factChips = parseChipLines(String(formData.get("factChips") || ""));
-  const narrative = String(formData.get("narrative") || "").trim();
-  const sources = parseSourceLines(String(formData.get("sources") || ""));
-  const publish = formData.get("status") === "published";
+    const topicId = String(formData.get("topicId"));
+    const key = String(formData.get("key") || "").trim().toLowerCase().replace(/\s+/g, "-");
+    const title = String(formData.get("title") || "").trim();
+    const locationLine = String(formData.get("locationLine") || "") || null;
+    const teaser = String(formData.get("teaser") || "").trim() || null;
+    const factChips = parseChipLines(String(formData.get("factChips") || ""));
+    const narrative = String(formData.get("narrative") || "").trim();
+    const sources = parseSourceLines(String(formData.get("sources") || ""));
+    const publish = formData.get("status") === "published";
 
-  if (!topicId || !key || !title || !narrative) {
-    throw new Error("Categoría, clave, título y relato son obligatorios.");
-  }
+    if (!topicId || !key || !title || !narrative) {
+      throw new Error("Categoría, clave, título y relato son obligatorios.");
+    }
 
-  const topic = await prisma.knowledgeTopic.findUnique({ where: { id: topicId } });
-  if (!topic) throw new Error("Categoría inválida.");
+    const topic = await prisma.knowledgeTopic.findUnique({ where: { id: topicId } });
+    if (!topic) throw new Error("Categoría inválida.");
 
-  const count = await prisma.knowledgeEntry.count({ where: { topicId } });
+    const count = await prisma.knowledgeEntry.count({ where: { topicId } });
 
-  await prisma.knowledgeEntry.create({
-    data: {
-      topicId,
-      key,
-      title,
-      locationLine,
-      teaser,
-      factChips: JSON.stringify(factChips),
-      narrative,
-      sources: JSON.stringify(sources),
-      status: publish ? "published" : "draft",
-      sortOrder: count,
-      authoredById: session.userId,
-    },
+    await prisma.knowledgeEntry.create({
+      data: {
+        topicId,
+        key,
+        title,
+        locationLine,
+        teaser,
+        factChips: JSON.stringify(factChips),
+        narrative,
+        sources: JSON.stringify(sources),
+        status: publish ? "published" : "draft",
+        sortOrder: count,
+        authoredById: session.userId,
+      },
+    });
+
+    revalidatePath("/dashboard/knowledge");
+    revalidatePath(`/dashboard/knowledge/${topic.key}`);
+    redirect(`/dashboard/knowledge/${topic.key}`);
   });
-
-  revalidatePath("/dashboard/knowledge");
-  revalidatePath(`/dashboard/knowledge/${topic.key}`);
-  redirect(`/dashboard/knowledge/${topic.key}`);
 }
 
-export async function updateKnowledgeEntry(formData: FormData) {
-  await requireStaffSession();
+export async function updateKnowledgeEntry(_prev: FormState, formData: FormData): Promise<FormState> {
+  return guardForm(async () => {
+    await requireStaffSession();
 
-  const id = String(formData.get("id"));
-  const title = String(formData.get("title") || "").trim();
-  const locationLine = String(formData.get("locationLine") || "") || null;
-  const teaser = String(formData.get("teaser") || "").trim() || null;
-  const factChips = parseChipLines(String(formData.get("factChips") || ""));
-  const narrative = String(formData.get("narrative") || "").trim();
-  const sources = parseSourceLines(String(formData.get("sources") || ""));
-  const status = String(formData.get("status") || "draft");
-  const topicId = String(formData.get("topicId") || "") || undefined;
+    const id = String(formData.get("id"));
+    const title = String(formData.get("title") || "").trim();
+    const locationLine = String(formData.get("locationLine") || "") || null;
+    const teaser = String(formData.get("teaser") || "").trim() || null;
+    const factChips = parseChipLines(String(formData.get("factChips") || ""));
+    const narrative = String(formData.get("narrative") || "").trim();
+    const sources = parseSourceLines(String(formData.get("sources") || ""));
+    const status = String(formData.get("status") || "draft");
+    const topicId = String(formData.get("topicId") || "") || undefined;
 
-  const entry = await prisma.knowledgeEntry.update({
-    where: { id },
-    data: {
-      title,
-      locationLine,
-      teaser,
-      factChips: JSON.stringify(factChips),
-      narrative,
-      sources: JSON.stringify(sources),
-      status,
-      ...(topicId ? { topicId } : {}),
-    },
-    include: { topic: true },
+    const entry = await prisma.knowledgeEntry.update({
+      where: { id },
+      data: {
+        title,
+        locationLine,
+        teaser,
+        factChips: JSON.stringify(factChips),
+        narrative,
+        sources: JSON.stringify(sources),
+        status,
+        ...(topicId ? { topicId } : {}),
+      },
+      include: { topic: true },
+    });
+
+    revalidatePath("/dashboard/knowledge");
+    revalidatePath(`/dashboard/knowledge/${entry.topic.key}`);
+    redirect(`/dashboard/knowledge/${entry.topic.key}/${entry.id}`);
   });
-
-  revalidatePath("/dashboard/knowledge");
-  revalidatePath(`/dashboard/knowledge/${entry.topic.key}`);
-  redirect(`/dashboard/knowledge/${entry.topic.key}/${entry.id}`);
 }
 
 export async function moveKnowledgeEntry(formData: FormData) {

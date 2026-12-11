@@ -1,12 +1,10 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
-import { listRegionOptions } from "@/lib/regions";
 import { Card } from "@/components/ui/Card";
+import { NewBarrelForm } from "@/components/project/NewBarrelForm";
 import { CopyButton } from "@/components/CopyButton";
 import { publicWineUrl } from "@/lib/url";
-import { Field, Input, Select } from "@/components/ui/Field";
 import { Button } from "@/components/ui/Button";
-import { createProject } from "@/lib/actions/projects";
 import { requireStaffSession } from "@/lib/auth-guard";
 import { PinReveal } from "@/components/owners/PinReveal";
 import { PROJECT_STATUS_LABELS, type ProjectStatus } from "@/lib/enums";
@@ -19,17 +17,13 @@ import { PROJECT_STATUS_LABELS, type ProjectStatus } from "@/lib/enums";
  */
 export default async function BarrelsPage() {
   const isAdmin = (await requireStaffSession()).role === "owner_admin";
-  const [projects, customers, regions] = await Promise.all([
-    prisma.wineProject.findMany({
-      // One row per barrel's CURRENT wine (plus projects without a barrel). Previous
-      // wines are reached from their barrel's page, under "Vinos de esta barrica".
-      where: { OR: [{ barrels: { some: {} } }, { barrelId: null }] },
-      include: { customer: true, barrels: { orderBy: { createdAt: "asc" } } },
-      orderBy: { createdAt: "desc" },
-    }),
-    prisma.customer.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }),
-    listRegionOptions(),
-  ]);
+  const projects = await prisma.wineProject.findMany({
+    // One row per barrel's CURRENT wine (plus projects without a barrel). Previous
+    // wines are reached from their barrel's page, under "Vinos de esta barrica".
+    where: { OR: [{ barrels: { some: {} } }, { barrelId: null }] },
+    include: { customer: true, barrels: { orderBy: { createdAt: "asc" } } },
+    orderBy: { createdAt: "desc" },
+  });
 
   return (
     <div className="flex flex-col gap-6">
@@ -46,45 +40,7 @@ export default async function BarrelsPage() {
           Nueva barrica
         </summary>
         <Card className="mt-3 max-w-lg">
-          <form action={createProject} className="flex flex-col gap-3">
-            <Field label="Cliente" htmlFor="customerId">
-              <Select id="customerId" name="customerId" required defaultValue="">
-                <option value="" disabled>
-                  Elegí un cliente
-                </option>
-                {customers.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <Field label="Nombre del vino" htmlFor="name">
-              <Input id="name" name="name" placeholder="Ej. El Malbec Demo" required />
-            </Field>
-            <Field label="Variedad" htmlFor="variety">
-              <Input id="variety" name="variety" placeholder="Malbec" required />
-            </Field>
-            <Field label="Añada" htmlFor="vintage">
-              <Input id="vintage" name="vintage" type="number" placeholder="2026" />
-            </Field>
-            <Field label="Región" htmlFor="originKnowledgeKey" hint="Solo las regiones guardadas en Conocimiento.">
-              <Select id="originKnowledgeKey" name="originKnowledgeKey" defaultValue="">
-                <option value="">Sin región por ahora</option>
-                {regions.map((r) => (
-                  <option key={r.key} value={r.key}>
-                    {r.locationLine ? `${r.title} — ${r.locationLine}` : r.title}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <Field label="Número de barrica" htmlFor="barrelNumber">
-              <Input id="barrelNumber" name="barrelNumber" placeholder="CS-025" required />
-            </Field>
-            <Button type="submit" className="mt-1 self-start">
-              Crear barrica
-            </Button>
-          </form>
+          <NewBarrelForm isAdmin={isAdmin} />
         </Card>
       </details>
 

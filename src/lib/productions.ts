@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { agingDays, agingMonths } from "@/lib/aging";
 import { parseLocalDate, todayLocalMidnight } from "@/lib/dates";
 import { findRegion, regionLabel } from "@/lib/regions";
+import { findVariety } from "@/lib/varieties";
 
 /**
  * Wine productions ("producciones").
@@ -260,7 +261,8 @@ const newProductionSchema = z.object({
   confirm: z.literal("on", { error: "Confirmá que querés iniciar una nueva producción." }),
   previousAgingEndDate: optionalDate("Fin de crianza del vino actual"),
   name: z.preprocess(blank, z.string().min(1, "El nombre es obligatorio.").max(120, "Nombre: máximo 120 caracteres.")),
-  variety: z.preprocess(blank, z.string().min(1, "La variedad es obligatoria.").max(80, "Variedad: máximo 80 caracteres.")),
+  // Normally empty: the variety comes from varietyKnowledgeKey (see startNewProduction).
+  variety: optionalText(80, "Variedad"),
   vintage: optionalNumber("Añada", 1900, 2100, true),
   vineyard: optionalText(120, "Viñedo"),
   volumeLiters: optionalNumber("Volumen", 0, 1_000_000),
@@ -300,6 +302,10 @@ export async function startNewProduction(barrelId: string, raw: RawForm, actor: 
 
   const region = d.originKnowledgeKey ? await findRegion(d.originKnowledgeKey) : null;
   if (d.originKnowledgeKey && !region) throw new ProductionError("Elegí una región guardada en Conocimiento.", { originKnowledgeKey: "Región inválida." });
+  const varietyEntry = d.varietyKnowledgeKey ? await findVariety(d.varietyKnowledgeKey) : null;
+  if (d.varietyKnowledgeKey && !varietyEntry) throw new ProductionError("Elegí una variedad guardada en Conocimiento.", { varietyKnowledgeKey: "Variedad inválida." });
+  const variety = varietyEntry?.title ?? d.variety;
+  if (!variety) throw new ProductionError("La variedad es obligatoria.", { varietyKnowledgeKey: "Elegí una variedad de Conocimiento." });
 
   return prisma.$transaction(async (tx) => {
     // Serialize every production change on this barrel.
@@ -339,12 +345,12 @@ export async function startNewProduction(barrelId: string, raw: RawForm, actor: 
         customerId: current.customerId,
         barrelId: barrel.id,
         name: d.name,
-        variety: d.variety,
+        variety,
         vintage: d.vintage,
         vineyard: d.vineyard,
         origin: region ? regionLabel(region) : null,
         originKnowledgeKey: region?.key ?? null,
-        varietyKnowledgeKey: d.varietyKnowledgeKey,
+        varietyKnowledgeKey: varietyEntry?.key ?? null,
         volumeLiters: d.volumeLiters,
         alcohol: d.alcohol,
         startDate,

@@ -4,6 +4,7 @@ export const AUDIT_LABELS: Record<string, string> = {
   "finance.opening_balance_created": "Saldo inicial registrado",
   "finance.charge_cancelled": "Cargo anulado",
   "finance.obligation_confirmed": "Concepto estimado confirmado",
+  "finance.obligation_auto_confirmed": "Cuota confirmada al llegar su fecha",
   "finance.due_date_changed": "Vencimiento modificado",
   "finance.adjustment_added": "Descuento / ajuste",
   "finance.payment_registered": "Pago registrado",

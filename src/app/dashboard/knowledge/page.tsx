@@ -1,3 +1,4 @@
+import { ActionForm, SubmitButton } from "@/components/ui/ActionForm";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { Card, CardTitle } from "@/components/ui/Card";
@@ -122,14 +123,14 @@ export default async function KnowledgePage({
           <p className="text-xs text-ink-faint mb-3">
             Ej. &ldquo;Regiones&rdquo;, &ldquo;Variedades de uva&rdquo;, &ldquo;Barricas y roble&rdquo;.
           </p>
-          <form action={createKnowledgeCategory} className="flex flex-col gap-3">
+          <ActionForm resetOnSuccess action={createKnowledgeCategory} className="flex flex-col gap-3">
             <Field label="Nombre" htmlFor="label">
               <Input id="label" name="label" placeholder="Nombre de la categoría" required />
             </Field>
-            <Button type="submit" className="mt-1">
+            <SubmitButton className="mt-1">
               Crear categoría
-            </Button>
-          </form>
+            </SubmitButton>
+          </ActionForm>
         </Card>
       </div>
     </div>

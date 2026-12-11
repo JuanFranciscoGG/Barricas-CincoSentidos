@@ -6,6 +6,7 @@ import { openAccount, reportPayment } from "@/lib/actions/account";
 import { Sheet } from "@/components/wine/OwnerArea";
 import { formatDate, formatMoney, STATUS_LABELS } from "@/lib/finance/format";
 import { parseMoney } from "@/lib/finance/money";
+import { groupScheduled } from "@/lib/finance/group-scheduled";
 import type { AccountView, ChargeStatus, ChargeView, CurrencySummary, PaymentView, PendingReportView, ReportOptions } from "@/lib/finance/types";
 
 /**
@@ -360,21 +361,33 @@ function LoadedAccount({ account, token }: { account: Extract<AccountView, { sta
               </ul>
             )}
           </Fold>
-          {account.scheduled.length > 0 && (
-            <Fold title="Gastos futuros estimados" count={account.scheduled.length} hint="Son estimaciones: todavía no son exigibles y no forman parte de tu saldo.">
+          {account.scheduled.length > 0 && (() => {
+            const groups = groupScheduled(account.scheduled);
+            return (
+            <Fold title="Gastos futuros estimados" count={groups.length} hint="Son estimaciones: todavía no son exigibles y no forman parte de tu saldo.">
               <ul style={{ margin: 0, padding: 0, listStyle: "none" }}>
-                {account.scheduled.map((c) => (
-                  <li key={c.id} className="flex items-start justify-between gap-4" style={{ padding: "14px 0", borderBottom: "1px solid var(--cs-line-strong)" }}>
+                {groups.map((g) => {
+                  const when = g.count > 1
+                    ? [g.firstDue ? `La próxima el ${formatDate(g.firstDue)}` : null, g.lastDue && g.lastDue !== g.firstDue ? `la última el ${formatDate(g.lastDue)}` : null].filter(Boolean).join(", ")
+                    : g.firstDue ? `Estimado para ${formatDate(g.firstDue)}` : null;
+                  const head = g.count > 1 ? (g.each !== null ? `${g.count} cuotas de ${formatMoney(g.each, g.currency)}` : `${g.count} cuotas`) : null;
+                  return (
+                  <li key={g.key} className="flex items-start justify-between gap-4" style={{ padding: "14px 0", borderBottom: "1px solid var(--cs-line-strong)" }}>
                     <div className="min-w-0">
-                      <div style={{ fontSize: 18, lineHeight: 1.25 }}>{c.conceptLabel}</div>
-                      <div className="cs-sans" style={{ marginTop: 3, fontSize: 12.5, color: "var(--cs-ink-soft)" }}>{[c.periodLabel, c.productionLabel, c.dueDate ? `Estimado para ${formatDate(c.dueDate)}` : null].filter(Boolean).join(" · ")}</div>
+                      <div style={{ fontSize: 18, lineHeight: 1.25 }}>{g.label}{head ? <span style={{ color: "var(--cs-ink-soft)" }}> · {head}</span> : null}</div>
+                      <div className="cs-sans" style={{ marginTop: 3, fontSize: 12.5, color: "var(--cs-ink-soft)" }}>{[when, g.productionLabel, g.periodLabel].filter(Boolean).join(" · ")}</div>
                     </div>
-                    <div className="flex-none" style={{ fontSize: 18, whiteSpace: "nowrap", color: "var(--cs-ink-soft)" }}>{formatMoney(c.amount, c.currency)}</div>
+                    <div className="flex-none text-right" style={{ fontSize: 18, whiteSpace: "nowrap", color: "var(--cs-ink-soft)" }}>
+                      {formatMoney(g.total, g.currency)}
+                      {g.count > 1 && <div className="cs-sans" style={{ fontSize: 11, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--cs-ink-faint)" }}>en total</div>}
+                    </div>
                   </li>
-                ))}
+                  );
+                })}
               </ul>
             </Fold>
-          )}
+            );
+          })()}
         </div>
       )}
 

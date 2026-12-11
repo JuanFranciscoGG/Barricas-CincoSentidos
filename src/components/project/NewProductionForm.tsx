@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { Field, Input, Select } from "@/components/ui/Field";
 import type { EditState } from "@/lib/actions/project-edit";
 import { submitWith } from "@/components/project/ProjectEditForms";
+import { VarietySelect } from "@/components/project/VarietySelect";
 
 type Action = (prev: EditState, fd: FormData) => Promise<EditState>;
 
@@ -28,7 +29,7 @@ export function NewProductionForm({
   needsAgingEnd: boolean;
   today: string;
   regions: { key: string; title: string; locationLine: string | null }[];
-  varieties: { key: string; title: string }[];
+  varieties: { key: string; title: string; status: string }[];
 }) {
   const [state, formAction, pending] = useActionState(action, {} as EditState);
   const fe = (k: string) => (state.fieldErrors?.[k] ? <span className="text-xs text-sev-high">{state.fieldErrors[k]}</span> : null);
@@ -49,9 +50,9 @@ export function NewProductionForm({
           <Input id="np-name" name="name" required maxLength={120} />
           {fe("name")}
         </Field>
-        <Field label="Variedad" htmlFor="np-variety">
-          <Input id="np-variety" name="variety" required maxLength={80} placeholder="Malbec" />
-          {fe("variety")}
+        <Field label="Variedad" htmlFor="np-varietyKnowledgeKey">
+          <VarietySelect id="np-varietyKnowledgeKey" varieties={varieties} />
+          {fe("varietyKnowledgeKey")}
         </Field>
         <Field label="Añada" htmlFor="np-vintage">
           <Input id="np-vintage" name="vintage" inputMode="numeric" placeholder="2026" />
@@ -87,16 +88,6 @@ export function NewProductionForm({
             ))}
           </Select>
           {fe("originKnowledgeKey")}
-        </Field>
-        <Field label="Ficha de variedad (opcional)" htmlFor="np-varietyKnowledgeKey">
-          <Select id="np-varietyKnowledgeKey" name="varietyKnowledgeKey" defaultValue="">
-            <option value="">Sin ficha</option>
-            {varieties.map((r) => (
-              <option key={r.key} value={r.key}>
-                {r.title}
-              </option>
-            ))}
-          </Select>
         </Field>
       </div>
 

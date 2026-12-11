@@ -4,6 +4,7 @@ import { startTransition, useActionState, useId } from "react";
 import { Button } from "@/components/ui/Button";
 import { Field, Input, Select, Textarea } from "@/components/ui/Field";
 import type { EditState } from "@/lib/actions/project-edit";
+import { VarietySelect } from "@/components/project/VarietySelect";
 import { PROJECT_STATUSES, PROJECT_STATUS_LABELS, type ProjectStatus } from "@/lib/enums";
 
 type Action = (prev: EditState, fd: FormData) => Promise<EditState>;
@@ -89,7 +90,7 @@ export function ProjectForm({
   /** Free-text origin of an older project that has no region picked yet. */
   legacyOrigin?: string | null;
   regions: { key: string; title: string; locationLine: string | null }[];
-  varieties: { key: string; title: string }[];
+  varieties: { key: string; title: string; status: string }[];
 }) {
   const [state, formAction, pending] = useActionState(action, initial);
   const f = (name: keyof ProjectValues) => ({ id: `p-${name}`, name, defaultValue: values[name] });
@@ -104,9 +105,14 @@ export function ProjectForm({
           <Input {...f("alcohol")} inputMode="decimal" />
           <FieldError state={state} name="alcohol" />
         </Field>
-        <Field label="Variedad" htmlFor="p-variety">
-          <Input {...f("variety")} required maxLength={80} />
-          <FieldError state={state} name="variety" />
+        <Field label="Variedad" htmlFor="p-varietyKnowledgeKey">
+          <VarietySelect
+            id="p-varietyKnowledgeKey"
+            varieties={varieties}
+            defaultValue={values.varietyKnowledgeKey}
+            legacyVariety={values.varietyKnowledgeKey ? null : values.variety}
+          />
+          <FieldError state={state} name="varietyKnowledgeKey" />
         </Field>
         <Field label="Añada" htmlFor="p-vintage">
           <Input {...f("vintage")} inputMode="numeric" />
@@ -152,16 +158,6 @@ export function ProjectForm({
             ))}
           </Select>
           <FieldError state={state} name="originKnowledgeKey" />
-        </Field>
-        <Field label="Ficha de variedad (conocimiento)" htmlFor="p-varietyKnowledgeKey">
-          <Select id="p-varietyKnowledgeKey" name="varietyKnowledgeKey" defaultValue={values.varietyKnowledgeKey}>
-            <option value="">Sin ficha</option>
-            {varieties.map((r) => (
-              <option key={r.key} value={r.key}>
-                {r.title}
-              </option>
-            ))}
-          </Select>
         </Field>
       </div>
       <Field label="Notas internas" htmlFor="p-notes">

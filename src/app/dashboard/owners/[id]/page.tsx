@@ -8,6 +8,7 @@ import { ActionButton, AddForm, ContactForm } from "@/components/owners/AdminFor
 import { AuditTable } from "@/components/owners/AuditTable";
 import { addBarrelToOwnerAction, revokeAssignmentAction, setOwnerStatusAction, updateOwnerAction } from "@/lib/actions/owners-admin";
 import { ownerStatusBadge } from "../status";
+import { formatDateTime } from "@/lib/dates";
 
 export default async function OwnerDetailPage({ params }: { params: Promise<{ id: string }> }) {
   await requireAdminSession();
@@ -171,7 +172,7 @@ export default async function OwnerDetailPage({ params }: { params: Promise<{ id
                 )}
                 {gifts.map((g) => (
                   <tr key={g.id}>
-                    <td className="px-5 py-2.5 text-ink-faint whitespace-nowrap">{g.createdAt.toLocaleString("es-AR")}</td>
+                    <td className="px-5 py-2.5 text-ink-faint whitespace-nowrap">{formatDateTime(g.createdAt)}</td>
                     <td className="px-5 py-2.5">{g.barrel.number}</td>
                     <td className="px-5 py-2.5">{g.recipientName}</td>
                     <td className="px-5 py-2.5 text-ink-soft">{g.message || "—"}</td>

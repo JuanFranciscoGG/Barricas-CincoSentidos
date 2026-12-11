@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { PROJECT_STATUSES } from "@/lib/enums";
 import { parseLocalDate, todayLocalMidnight } from "@/lib/dates";
 import { findRegion, regionLabel } from "@/lib/regions";
+import { findVariety } from "@/lib/varieties";
 
 /**
  * Server-side editing of an EXISTING project, its stages and its history
@@ -40,7 +41,8 @@ const optionalDate = (label: string) =>
 
 const projectSchema = z.object({
   name: z.preprocess(blank, z.string().min(1, "El nombre es obligatorio.").max(120, "Nombre: máximo 120 caracteres.")),
-  variety: z.preprocess(blank, z.string().min(1, "La variedad es obligatoria.").max(80, "Variedad: máximo 80 caracteres.")),
+  // Normally empty: the variety comes from varietyKnowledgeKey (see updateProject).
+  variety: optionalText(80, "Variedad"),
   vintage: optionalNumber("Añada", 1900, 2100, true),
   vineyard: optionalText(120, "Viñedo"),
   volumeLiters: optionalNumber("Volumen", 0, 1_000_000),
@@ -106,11 +108,22 @@ export async function updateProject(projectId: string, raw: RawForm) {
     originKnowledgeKey = region.key;
     origin = regionLabel(region);
   }
+  // The variety only comes from Conocimiento; the text is the entry's title.
+  // An older project without a picked variety keeps its free-text one.
+  let variety = d.variety ?? (existing.varietyKnowledgeKey ? null : existing.variety);
+  let varietyKnowledgeKey: string | null = null;
+  if (d.varietyKnowledgeKey) {
+    const entry = await findVariety(d.varietyKnowledgeKey, existing.varietyKnowledgeKey);
+    if (!entry) throw new EditError("Elegí una variedad guardada en Conocimiento.", { varietyKnowledgeKey: "Variedad inválida." });
+    varietyKnowledgeKey = entry.key;
+    variety = entry.title;
+  }
+  if (!variety) throw new EditError("La variedad es obligatoria.", { varietyKnowledgeKey: "Elegí una variedad de Conocimiento." });
   await prisma.wineProject.update({
     where: { id: projectId },
     data: {
       name: d.name,
-      variety: d.variety,
+      variety,
       vintage: d.vintage,
       vineyard: d.vineyard,
       origin,
@@ -123,7 +136,7 @@ export async function updateProject(projectId: string, raw: RawForm) {
       estimatedAgingMonths: d.estimatedAgingMonths,
       status: d.status,
       originKnowledgeKey,
-      varietyKnowledgeKey: d.varietyKnowledgeKey,
+      varietyKnowledgeKey,
       notes: d.notes,
     },
   });

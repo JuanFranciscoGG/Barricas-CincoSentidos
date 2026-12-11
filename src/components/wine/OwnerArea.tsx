@@ -41,7 +41,7 @@ const btnLight = { background: "var(--cs-cream)", color: "var(--cs-ink)", paddin
  * actions that return nothing unless a valid owner session exists, and every
  * save/gift is re-authorized on the server.
  */
-export function OwnerArea({ token, wine }: { token: string; wine: WineFacts }) {
+export function OwnerArea({ token, wine, stateLabel = "En crianza" }: { token: string; wine: WineFacts; stateLabel?: string }) {
   const router = useRouter();
   const [status, setStatus] = useState<OwnerStatus | null>(null);
   const [modal, setModal] = useState<Modal>(null);
@@ -128,7 +128,7 @@ export function OwnerArea({ token, wine }: { token: string; wine: WineFacts }) {
               ) : (
                 <div>
                   <div className="cs-sans" style={{ ...label, color: "rgba(243,235,224,.72)" }}>TU VINO</div>
-                  <div style={{ marginTop: 6, fontSize: 40, lineHeight: 1 }}>En crianza</div>
+                  <div style={{ marginTop: 6, fontSize: 40, lineHeight: 1 }}>{stateLabel}</div>
                 </div>
               )}
               <div>
