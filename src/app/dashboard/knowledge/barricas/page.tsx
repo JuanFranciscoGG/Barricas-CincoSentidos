@@ -73,7 +73,7 @@ export default async function BarrelLibraryPage() {
         <h1 className="text-2xl font-medium">Biblioteca de barricas</h1>
         <p className="text-sm text-ink-soft mt-1 max-w-3xl">
           Tonelerías y modelos de barrica investigados en fuentes oficiales. Cada ficha se escribe una vez y la comparten todas las barricas físicas vinculadas. El cliente ve solo fichas publicadas de barricas verificadas o con identificación parcial; las notas internas y los niveles de confianza nunca se muestran.
-          {!isAdmin && " Solo Dirección puede editar."}
+          {!isAdmin && " Solo un Administrador puede editar."}
         </p>
       </div>
 

@@ -13,7 +13,8 @@ const links = [
 export function DashboardNav({ isAdmin = false, showFinance = false }: { isAdmin?: boolean; showFinance?: boolean }) {
   const pathname = usePathname();
   const base = isAdmin ? [...links.slice(0, 2), { href: "/dashboard/owners", label: "Clientes" }, ...links.slice(2)] : links;
-  const visible = showFinance ? [...base.slice(0, isAdmin ? 3 : 2), { href: "/dashboard/finanzas", label: "Finanzas" }, ...base.slice(isAdmin ? 3 : 2)] : base;
+  const withFinance = showFinance ? [...base.slice(0, isAdmin ? 3 : 2), { href: "/dashboard/finanzas", label: "Finanzas" }, ...base.slice(isAdmin ? 3 : 2)] : base;
+  const visible = isAdmin ? [...withFinance, { href: "/dashboard/usuarios", label: "Usuarios" }] : withFinance;
 
   return (
     <div className="max-w-6xl mx-auto px-4 max-md:[mask-image:linear-gradient(to_right,black_calc(100%-28px),transparent_100%)] max-md:[-webkit-mask-image:linear-gradient(to_right,black_calc(100%-28px),transparent_100%)]">

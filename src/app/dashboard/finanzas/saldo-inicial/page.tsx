@@ -26,7 +26,7 @@ export default async function OpeningBalancePage({ searchParams }: { searchParam
           <li><strong>Saldo neto:</strong> un «saldo inicial» por lo que el cliente debe hoy (por barrica y moneda). No se cargan los pagos anteriores.</li>
           <li><strong>Detalle histórico:</strong> cada concepto ya cobrado (con su precio de catálogo como ayuda) y, abajo, los pagos históricos imputados a esos conceptos. Lo que quede sin imputar es lo que se debe.</li>
         </ol>
-        <p>Nada se genera automáticamente para las barricas existentes: todo lo confirma Dirección o Comercial desde acá. Los saldos iniciales quedan identificados en el historial.</p>
+        <p>Nada se genera automáticamente para las barricas existentes: todo lo confirma un Administrador desde acá. Los saldos iniciales quedan identificados en el historial.</p>
       </div>
 
       <form className="flex items-end gap-2 text-sm">

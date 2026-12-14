@@ -164,7 +164,7 @@ export async function registerPaymentAction(p: PaymentDTO): Promise<FinState> {
     const confirm = can(a.role, "payment.confirm");
     const payment = await svc.registerPayment({ ...p, confirm }, a);
     refresh();
-    return { ok: true, ids: [payment.id], notice: confirm ? "Pago registrado y confirmado." : "Pago registrado. Queda a confirmar por Dirección (todavía no cuenta como cobrado)." };
+    return { ok: true, ids: [payment.id], notice: confirm ? "Pago registrado y confirmado." : "Pago registrado. Queda a confirmar por un Administrador (todavía no cuenta como cobrado)." };
   } catch (e) {
     return { error: message(e) };
   }

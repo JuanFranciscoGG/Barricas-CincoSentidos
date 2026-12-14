@@ -99,7 +99,7 @@ export default async function BarrelAccessPage({ params }: { params: Promise<{ i
             <dd>{locked ? `Bloqueado hasta ${formatTime(barrel.lockedUntil!)}` : barrel.failedPinAttempts}</dd>
           </dl>
           <p className="text-xs text-ink-faint mt-3">
-            Solo Dirección puede ver el PIN; se guarda cifrado y cada consulta queda en la auditoría. Los PIN configurados antes de esta
+            Solo un Administrador puede ver el PIN; se guarda cifrado y cada consulta queda en la auditoría. Los PIN configurados antes de esta
             función no se pueden recuperar: restablecelo y, cuando el cliente elija el nuevo, vas a poder verlo.
           </p>
 

@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import { requireStaffSession } from "@/lib/auth-guard";
 import { ROLE_LABELS, type Role } from "@/lib/enums";
 import { logout } from "@/lib/actions/auth";
@@ -20,6 +21,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
             <span className="text-ink-soft hidden sm:inline">
               {session.name} · {ROLE_LABELS[session.role as Role]}
             </span>
+            <Link href="/dashboard/mi-contrasena" className="text-ink-faint hover:text-brass underline underline-offset-4 transition-colors">
+              Mi contraseña
+            </Link>
             <form action={logout}>
               <button className="text-ink-faint hover:text-brass underline underline-offset-4 transition-colors">
                 Salir
