@@ -220,7 +220,7 @@ function LoadedAccount({ account, token }: { account: Extract<AccountView, { sta
           <p style={{ margin: "14px 0 0", fontSize: 17, lineHeight: 1.55, color: "var(--cs-ink-soft)" }}>
             {/* Audit 2026-12 (UX-01): on a shared barrel the items exist but are individual, so "no items" was misleading. */}
             {account.withheldIndividualItems
-              ? "Los conceptos de esta barrica son individuales de cada dueño, y por privacidad no se muestran con el PIN compartido. Consultalos directamente con la bodega."
+              ? "Los conceptos de esta barrica son individuales de cada cliente, y por privacidad no se muestran con el PIN compartido. Consultalos directamente con la bodega."
               : "Todavía no hay conceptos registrados en tu cuenta."}
           </p>
         ) : (
@@ -393,7 +393,7 @@ function LoadedAccount({ account, token }: { account: Extract<AccountView, { sta
 
       {account.withheldIndividualItems && account.charges.length > 0 && (
         <p className="cs-sans" style={{ margin: "28px 0 0", padding: "12px 14px", background: "var(--cs-paper)", fontSize: 12.5, lineHeight: 1.6, color: "var(--cs-ink-soft)" }}>
-          Por privacidad, con el PIN compartido de la barrica solo se muestran los conceptos de la barrica. Los conceptos individuales de cada dueño se consultan directamente con la bodega.
+          Por privacidad, con el PIN compartido de la barrica solo se muestran los conceptos de la barrica. Los conceptos individuales de cada cliente se consultan directamente con la bodega.
         </p>
       )}
     </>

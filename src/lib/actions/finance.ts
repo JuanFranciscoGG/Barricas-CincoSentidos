@@ -164,7 +164,7 @@ export async function registerPaymentAction(p: PaymentDTO): Promise<FinState> {
     const confirm = can(a.role, "payment.confirm");
     const payment = await svc.registerPayment({ ...p, confirm }, a);
     refresh();
-    return { ok: true, ids: [payment.id], notice: confirm ? "Pago registrado y confirmado." : "Pago registrado. Queda a confirmar por Dirección (todavía no cuenta como cobrado)." };
+    return { ok: true, ids: [payment.id], notice: confirm ? "Pago registrado y confirmado." : "Pago registrado. Queda a confirmar por un Administrador (todavía no cuenta como cobrado)." };
   } catch (e) {
     return { error: message(e) };
   }
@@ -178,8 +178,8 @@ export async function rejectPaymentAction(paymentId: string, reason: string) {
   return run("payment.confirm", (a) => svc.rejectPayment(paymentId, reason, a), "Pago rechazado. No afecta el saldo.");
 }
 
-export async function requestPaymentInfoAction(paymentId: string, note: string) {
-  return run("payment.confirm", (a) => svc.requestPaymentInfo(paymentId, note, a), "Pedido de información anotado. Contactá al cliente por el medio habitual.");
+export async function markPaymentAlreadyRegisteredAction(paymentId: string, matchedPaymentId: string) {
+  return run("payment.confirm", (a) => svc.markPaymentAlreadyRegistered(paymentId, matchedPaymentId, a), "Listo: quedó como ya registrado. No se imputó nada y el saldo no cambia.");
 }
 
 export async function allocatePaymentAction(paymentId: string, allocations: AllocationInput[]) {

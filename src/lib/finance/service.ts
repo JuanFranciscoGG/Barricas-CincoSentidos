@@ -355,7 +355,7 @@ export async function setResponsibilities(barrelId: string, rows: { ownerId: str
   return prisma.$transaction(async (tx) => {
     const active = await tx.barrelOwnership.findMany({ where: { barrelId, endedAt: null }, select: { ownerId: true } });
     const activeIds = new Set(active.map((a) => a.ownerId));
-    if (rows.some((r) => !activeIds.has(r.ownerId))) throw new FinanceError("Solo se puede asignar responsabilidad a dueños activos de la barrica.");
+    if (rows.some((r) => !activeIds.has(r.ownerId))) throw new FinanceError("Solo se puede asignar responsabilidad a clientes activos de la barrica.");
     const before = await tx.finResponsibility.findMany({ where: { barrelId } });
     await tx.finResponsibility.deleteMany({ where: { barrelId } });
     for (const r of rows) await tx.finResponsibility.create({ data: { barrelId, ownerId: r.ownerId, percent: (r.percent / 100).toFixed(2) } });
@@ -461,7 +461,7 @@ async function createChargeTx(tx: Tx, c: ChargeInput, operationId: string, actor
     const ownerships = await tx.barrelOwnership.findMany({ where: { barrelId }, select: { ownerId: true } });
     const known = new Set(ownerships.map((o) => o.ownerId));
     const strangers = c.shares.filter((s) => !known.has(s.ownerId));
-    if (strangers.length) throw new FinanceError("Un responsable del cargo no es ni fue dueño de esa barrica.");
+    if (strangers.length) throw new FinanceError("Un responsable del cargo no es ni fue cliente de esa barrica.");
   }
   const owners = await tx.owner.findMany({ where: { id: { in: c.shares.map((s) => s.ownerId) } }, select: { id: true } });
   if (owners.length !== new Set(c.shares.map((s) => s.ownerId)).size) throw new FinanceError("Responsable inexistente.");
@@ -852,6 +852,36 @@ export async function rejectPayment(paymentId: string, reason: string, actor: Ac
     if (!p || p.status !== "pending") throw new FinanceError("Este pago no está pendiente de confirmación.");
     await tx.finPayment.update({ where: { id: paymentId }, data: { status: "rejected", rejectedById: actor.id ?? null, rejectedAt: new Date(), rejectReason: why } });
     await auditTx(tx, actor, "finance.payment_rejected", { type: "Owner", id: p.ownerId }, { paymentId, amountMinor: n(p.amountMinor), currency: p.currency, reason: why });
+  });
+}
+
+/**
+ * A payment the customer reported that staff had ALREADY registered by hand: it is closed as
+ * «Ya registrado» (status "duplicate") pointing to that payment. Nothing is allocated and the
+ * balance does not change (only "confirmed" payments count), and the customer never sees it as
+ * rejected — their account shows the payment staff registered.
+ */
+export async function markPaymentAlreadyRegistered(paymentId: string, matchedPaymentId: string, actor: Actor) {
+  return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT "id" FROM "FinPayment" WHERE "id" = ${paymentId} FOR UPDATE`;
+    const p = await tx.finPayment.findUnique({ where: { id: paymentId } });
+    if (!p || p.status !== "pending") throw new FinanceError("Este pago no está pendiente de confirmación.");
+    if (p.source !== "customer_report") throw new FinanceError("Solo un pago informado por el cliente se puede marcar como ya registrado.");
+    const m = await tx.finPayment.findUnique({ where: { id: matchedPaymentId } });
+    if (!m || m.id === p.id) throw new FinanceError("Elegí el pago que ya habías registrado.");
+    if (m.ownerId !== p.ownerId) throw new FinanceError("El pago elegido es de otro cliente.");
+    if (m.status !== "confirmed" || m.kind !== "payment") throw new FinanceError("El pago elegido tiene que ser un pago confirmado.");
+    const note = `Ya registrado: corresponde al pago del ${dateToIso(m.date)} (ID ${m.id}).`;
+    await tx.finPayment.update({
+      where: { id: paymentId },
+      data: { status: "duplicate", confirmedById: actor.id ?? null, confirmedAt: new Date(), notes: p.notes ? `${p.notes}\n${note}` : note },
+    });
+    await auditTx(tx, actor, "finance.payment_already_registered", { type: "Owner", id: p.ownerId }, {
+      paymentId,
+      matchedPaymentId: m.id,
+      reported: { amountMinor: n(p.amountMinor), date: dateToIso(p.date), currency: p.currency },
+      matched: { amountMinor: n(m.amountMinor), date: dateToIso(m.date), currency: m.currency },
+    });
   });
 }
 

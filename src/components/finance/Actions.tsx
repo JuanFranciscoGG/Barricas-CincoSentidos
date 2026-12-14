@@ -11,7 +11,7 @@ import {
   endAgreementAction,
   rejectPaymentAction,
   refundAction,
-  requestPaymentInfoAction,
+  markPaymentAlreadyRegisteredAction,
   reverseAllocationAction,
   reversePaymentAction,
   setDueDateAction,
@@ -160,12 +160,36 @@ export function RejectPaymentButton({ paymentId }: { paymentId: string }) {
         const reason = prompt("Rechazar este pago informado. No afecta el saldo.\n\nMotivo:");
         if (reason?.trim()) go(() => rejectPaymentAction(paymentId, reason));
       }}>Rechazar</LinkButton>
-      <LinkButton disabled={pending} onClick={() => {
-        const note = prompt("¿Qué información falta? (queda anotado; contactá al cliente por el medio habitual)");
-        if (note?.trim()) go(() => requestPaymentInfoAction(paymentId, note));
-      }}>Pedir más información</LinkButton>
       <Msg msg={msg} />
     </span>
+  );
+}
+
+/**
+ * «Ya lo había registrado»: closes a payment the customer reported that staff had already loaded
+ * by hand. It points to that payment, allocates nothing and is not shown as rejected.
+ */
+export function AlreadyRegisteredForm({ paymentId, candidates }: { paymentId: string; candidates: { id: string; label: string }[] }) {
+  const { pending, msg, go } = useRun();
+  const [matched, setMatched] = useState(candidates.length === 1 ? candidates[0].id : "");
+  if (!candidates.length) {
+    return <p className="text-xs text-ink-faint">Este cliente no tiene pagos confirmados para vincular. Si lo cargaste hace poco, recargá la página.</p>;
+  }
+  return (
+    <div className="flex flex-col gap-2 max-w-xl">
+      <Field label="Pago que ya registraste" htmlFor={`dup-${paymentId}`}>
+        <Select id={`dup-${paymentId}`} value={matched} onChange={(e) => setMatched(e.target.value)}>
+          <option value="" disabled>Elegí el pago</option>
+          {candidates.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+        </Select>
+      </Field>
+      <div>
+        <Button size="sm" variant="secondary" disabled={pending || !matched} onClick={() => {
+          if (confirm("¿Marcar este aviso como ya registrado? No se imputa nada, el saldo no cambia y el cliente no lo ve como rechazado.")) go(() => markPaymentAlreadyRegisteredAction(paymentId, matched));
+        }}>{pending ? "Guardando…" : "Confirmar como ya registrado"}</Button>
+      </div>
+      <Msg msg={msg} />
+    </div>
   );
 }
 

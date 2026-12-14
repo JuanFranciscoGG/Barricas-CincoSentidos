@@ -37,7 +37,7 @@ export default async function OwnerDetailPage({ params }: { params: Promise<{ id
     <div className="flex flex-col gap-8">
       <div>
         <Link href="/dashboard/owners" className="text-sm text-ink-faint hover:text-brass-strong">
-          ← Dueños y barricas
+          ← Clientes y barricas
         </Link>
         <div className="flex items-center gap-3 flex-wrap mt-1">
           <h1 className="text-2xl font-medium">{owner.name}</h1>
@@ -55,7 +55,7 @@ export default async function OwnerDetailPage({ params }: { params: Promise<{ id
       <Card>
         <CardTitle>Barricas de {owner.name.split(" ")[0]}</CardTitle>
         <p className="text-sm text-ink-soft mt-1">
-          El PIN pertenece a cada barrica (no al dueño) y las botellas se asignan por barrica. Para cambiar botellas o permisos, abrí la barrica.
+          El PIN pertenece a cada barrica (no al cliente) y las botellas se asignan por barrica. Para cambiar botellas o permisos, abrí la barrica.
         </p>
         <div className="overflow-x-auto mt-4">
           <table className="w-full text-sm">
@@ -133,16 +133,16 @@ export default async function OwnerDetailPage({ params }: { params: Promise<{ id
       </Card>
 
       <Card>
-        <CardTitle>Acceso del dueño</CardTitle>
+        <CardTitle>Acceso del cliente</CardTitle>
         <p className="text-sm text-ink-soft mt-1 mb-3">
-          Un dueño deshabilitado deja de aparecer en la lista para dedicar botellas, en todas sus barricas. Su historial no cambia.
+          Un cliente deshabilitado deja de aparecer en la lista para dedicar botellas, en todas sus barricas. Su historial no cambia.
         </p>
         {owner.status === "disabled" ? (
-          <ActionButton action={setOwnerStatusAction.bind(null, owner.id, "active")} label="Restaurar dueño" variant="primary" />
+          <ActionButton action={setOwnerStatusAction.bind(null, owner.id, "active")} label="Restaurar cliente" variant="primary" />
         ) : (
           <ActionButton
             action={setOwnerStatusAction.bind(null, owner.id, "disabled")}
-            label="Deshabilitar dueño"
+            label="Deshabilitar cliente"
             variant="danger"
             confirmText={`¿Deshabilitar a ${owner.name}? No podrá ser elegido al dedicar botellas hasta que lo restaures.`}
           />
@@ -185,7 +185,7 @@ export default async function OwnerDetailPage({ params }: { params: Promise<{ id
       </section>
 
       <section>
-        <h2 className="text-xs font-semibold uppercase tracking-wide text-ink-faint mb-2">Auditoría de este dueño</h2>
+        <h2 className="text-xs font-semibold uppercase tracking-wide text-ink-faint mb-2">Auditoría de este cliente</h2>
         <AuditTable rows={audit} />
       </section>
     </div>

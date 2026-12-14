@@ -6,7 +6,7 @@ import { formatDateTime } from "./dates";
 
 describe("form errors", () => {
   it("shows staff-written validation messages and maps duplicates", () => {
-    assert.equal(formErrorMessage(new Error("Elegí el dueño de la barrica.")), "Elegí el dueño de la barrica.");
+    assert.equal(formErrorMessage(new Error("Elegí el cliente de la barrica.")), "Elegí el cliente de la barrica.");
     const dup = Object.assign(new Error("Unique constraint failed on the constraint: `Barrel_number_key`"), { code: "P2002" });
     assert.equal(formErrorMessage(dup), "Ya existe una barrica con ese número.");
     assert.equal(formErrorMessage(new TypeError("x is undefined")), "No se pudo guardar. Probá de nuevo.");

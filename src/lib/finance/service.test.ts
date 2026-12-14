@@ -310,6 +310,37 @@ describe("payment requests and customer reports", () => {
     const other = await barrelWith(["Ajeno"]);
     await assert.rejects(svc.reportPaymentFromCustomer({ barrelId: barrel.id, ownerId: other.owners[0].id, date: today(), amountMinor: 100, currency: "USD", methodId: null }, { type: "barrel", id: barrel.id }), /quién realizó/);
   });
+
+  it("a reported payment already registered by hand is closed as «Ya registrado» without allocating twice", async () => {
+    const { barrel, owners } = await barrelWith(["Dup"]);
+    const ownerId = owners[0].id;
+    const [ch] = await svc.createCharges({ kind: "charge", key: key() }, [line({ ownerId, barrelId: barrel.id, unitPriceMinor: 8000, label: "Extra" })], admin);
+    const ob = await prisma.finObligation.findFirstOrThrow({ where: { chargeId: ch.id } });
+    // Staff loaded the transfer by hand and allocated it...
+    const manual = await svc.registerPayment({ ownerId, date: today(), amountMinor: 5000, currency: "USD", methodId: null, allocations: [{ obligationId: ob.id, paymentAmountMinor: 5000 }], idempotencyKey: key(), confirm: true }, admin);
+    // ...and the customer reports the same transfer afterwards.
+    const report = await svc.reportPaymentFromCustomer({ barrelId: barrel.id, ownerId, date: today(), amountMinor: 5000, currency: "USD", methodId: null, reference: "TRX-9" }, { type: "barrel", id: barrel.id });
+
+    const other = await barrelWith(["Otro"]);
+    const foreign = await svc.registerPayment({ ownerId: other.owners[0].id, date: today(), amountMinor: 100, currency: "USD", methodId: null, allocations: [], idempotencyKey: key(), confirm: true }, admin);
+    await assert.rejects(svc.markPaymentAlreadyRegistered(report.id, foreign.id, admin), /otro cliente/);
+    const staffPending = await svc.registerPayment({ ownerId, date: today(), amountMinor: 700, currency: "USD", methodId: null, allocations: [], idempotencyKey: key(), confirm: false }, admin);
+    await assert.rejects(svc.markPaymentAlreadyRegistered(staffPending.id, manual.id, admin), /informado por el cliente/);
+    await svc.rejectPayment(staffPending.id, "Prueba", admin);
+
+    await svc.markPaymentAlreadyRegistered(report.id, manual.id, admin);
+    const closed = await prisma.finPayment.findUniqueOrThrow({ where: { id: report.id }, include: { allocations: true } });
+    assert.equal(closed.status, "duplicate");
+    assert.equal(closed.allocations.length, 0);
+    assert.match(closed.notes ?? "", new RegExp(`\\(ID ${manual.id}\\)`));
+    // The balance counts the manual payment once, and nothing is left pending or credited.
+    const { rows } = await account(ownerId);
+    assert.equal(rows[0].paid, 5000);
+    assert.equal(rows[0].outstanding, 3000);
+    assert.equal(await svc.creditOf(prisma, ownerId, "USD"), 0);
+    assert.equal(await prisma.finPayment.count({ where: { ownerId, status: "pending" } }), 0);
+    await assert.rejects(svc.markPaymentAlreadyRegistered(report.id, manual.id, admin), /no está pendiente/);
+  });
 });
 
 describe("ownership", () => {
@@ -323,9 +354,9 @@ describe("ownership", () => {
   });
 
   it("a charge cannot be assigned to someone who never owned the barrel", async () => {
-    const { barrel } = await barrelWith(["Dueño"]);
+    const { barrel } = await barrelWith(["Cliente"]);
     const stranger = await prisma.owner.create({ data: { name: "Extraño" } });
-    await assert.rejects(svc.createCharges({ kind: "charge", key: key() }, [line({ ownerId: stranger.id, barrelId: barrel.id, label: "X" })], admin), /no es ni fue dueño/);
+    await assert.rejects(svc.createCharges({ kind: "charge", key: key() }, [line({ ownerId: stranger.id, barrelId: barrel.id, label: "X" })], admin), /no es ni fue cliente/);
   });
 
   it("a customer with several barrels has one consolidated account without double counting", async () => {

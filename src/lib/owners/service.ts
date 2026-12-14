@@ -109,8 +109,8 @@ export async function assignOwner(
   actor: Actor
 ) {
   const [owner, barrel] = await Promise.all([prisma.owner.findUnique({ where: { id: ownerId } }), prisma.barrel.findUnique({ where: { id: barrelId } })]);
-  if (!owner || !barrel) throw new OwnerError("not_found", "Dueño o barrica no encontrados.");
-  if (owner.status !== "active") throw new OwnerError("conflict", "Este dueño está deshabilitado.");
+  if (!owner || !barrel) throw new OwnerError("not_found", "Cliente o barrica no encontrados.");
+  if (owner.status !== "active") throw new OwnerError("conflict", "Este cliente está deshabilitado.");
   let created;
   try {
     // Partial unique index: never two ACTIVE rows for the same (barrel, owner).
@@ -118,7 +118,7 @@ export async function assignOwner(
       data: { ownerId, barrelId, allocation: 0, canEditStory: opts.canEditStory ?? true, canGift: opts.canGift ?? true, assignedById: actor.id ?? null },
     });
   } catch {
-    throw new OwnerError("conflict", "Este dueño ya está asignado a esta barrica.");
+    throw new OwnerError("conflict", "Este cliente ya está asignado a esta barrica.");
   }
   await audit(actor, "assignment.created", { type: "Barrel", id: barrelId }, { ownerId, assignmentId: created.id });
   if (opts.allocation && opts.allocation > 0) {
@@ -207,9 +207,9 @@ export async function setAllocation(assignmentId: string, allocation: number, ac
   });
   if (updated !== 1) {
     const gifted = await prisma.gift.count({ where: { assignmentId, status: "completed" } });
-    if (allocation < gifted) throw new OwnerError("conflict", `Este dueño ya dedicó ${gifted} ${gifted === 1 ? "botella" : "botellas"}: la asignación no puede ser menor.`);
+    if (allocation < gifted) throw new OwnerError("conflict", `Este cliente ya dedicó ${gifted} ${gifted === 1 ? "botella" : "botellas"}: la asignación no puede ser menor.`);
     const inv = await getInventory(a.barrelId);
-    throw new OwnerError("conflict", inv.bottled ? `Excede el inventario: el máximo para este dueño es ${inv.unallocated + a.allocation} (hay ${inv.total} botellas embotelladas en total).` : `Excede el máximo para este dueño mientras el vino está en crianza: ${inv.unallocated + a.allocation}.`);
+    throw new OwnerError("conflict", inv.bottled ? `Excede el inventario: el máximo para este cliente es ${inv.unallocated + a.allocation} (hay ${inv.total} botellas embotelladas en total).` : `Excede el máximo para este cliente mientras el vino está en crianza: ${inv.unallocated + a.allocation}.`);
   }
   await audit(actor, "allocation.changed", { type: "Barrel", id: a.barrelId }, { ownerId: a.ownerId, assignmentId, from: a.allocation, to: allocation });
 }
@@ -222,7 +222,7 @@ export async function issueBarrelToken(barrelId: string, purpose: "activation" |
   const barrel = await prisma.barrel.findUnique({ where: { id: barrelId } });
   if (!barrel) throw new OwnerError("not_found", "Barrica no encontrada.");
   const active = await prisma.barrelOwnership.count({ where: { barrelId, endedAt: null, owner: { status: "active" } } });
-  if (active === 0) throw new OwnerError("conflict", "Asigná al menos un dueño a la barrica antes de configurar su PIN.");
+  if (active === 0) throw new OwnerError("conflict", "Asigná al menos un cliente a la barrica antes de configurar su PIN.");
   if (purpose === "activation" && barrel.pinHash) throw new OwnerError("conflict", "Esta barrica ya tiene PIN. Usá «Restablecer PIN».");
 
   const raw = generateToken();

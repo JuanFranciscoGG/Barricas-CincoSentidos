@@ -35,7 +35,7 @@ export default async function NewProductionPage({ params }: { params: Promise<{ 
         <h1 className="text-2xl font-medium mt-1">Iniciar nueva producción</h1>
         <p className="text-sm text-ink-soft mt-1">
           {current.customer.name} · Barrica <span className="font-mono">{barrel.number}</span>. Se crea un vino nuevo en la misma
-          barrica: no hace falta volver a cargar la barrica, el cliente, los dueños, el PIN ni la tarjeta NFC. El vino actual pasa
+          barrica: no hace falta volver a cargar la barrica, sus clientes, el PIN ni la tarjeta NFC. El vino actual pasa
           al historial con toda su información.
         </p>
       </div>

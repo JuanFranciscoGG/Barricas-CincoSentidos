@@ -184,7 +184,7 @@ export function PaymentForm({
           </>
         )}
         {mode === "opening" && <p className="text-xs text-ink-faint">Pago histórico: queda marcado como «histórico (saldo inicial)».</p>}
-        {!canConfirm && <p className="text-xs text-sev-med bg-sev-med-bg px-3 py-2">Tu rol registra el pago como <strong>a confirmar</strong>: no cuenta como cobrado hasta que Dirección lo confirme y lo impute.</p>}
+        {!canConfirm && <p className="text-xs text-sev-med bg-sev-med-bg px-3 py-2">Tu rol registra el pago como <strong>a confirmar</strong>: no cuenta como cobrado hasta que un Administrador lo confirme y lo impute.</p>}
       </div>
 
       <div className="flex flex-col gap-3">

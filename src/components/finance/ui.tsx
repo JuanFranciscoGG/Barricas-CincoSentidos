@@ -43,8 +43,8 @@ export function RequestBadge({ state }: { state: RequestState }) {
   return <Badge tone={REQ_TONE[state]}>{REQUEST_STATE_LABELS[state]}</Badge>;
 }
 
-const PAY_TONE: Record<string, "neutral" | "brass" | "high" | "med" | "low"> = { pending: "med", confirmed: "low", rejected: "neutral", reversed: "high" };
-const PAY_LABEL: Record<string, string> = { pending: "A confirmar", confirmed: "Confirmado", rejected: "Rechazado", reversed: "Revertido" };
+const PAY_TONE: Record<string, "neutral" | "brass" | "high" | "med" | "low"> = { pending: "med", confirmed: "low", rejected: "neutral", duplicate: "neutral", reversed: "high" };
+const PAY_LABEL: Record<string, string> = { pending: "A confirmar", confirmed: "Confirmado", rejected: "Rechazado", duplicate: "Ya registrado", reversed: "Revertido" };
 export function PaymentBadge({ status }: { status: string }) {
   return <Badge tone={PAY_TONE[status] ?? "neutral"}>{PAY_LABEL[status] ?? status}</Badge>;
 }

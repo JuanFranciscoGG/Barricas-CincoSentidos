@@ -42,11 +42,11 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
           {Object.entries(SORTS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
         <button className="border border-ink/40 px-3 py-2 text-[0.7rem] uppercase tracking-[0.14em] hover:border-ink">Filtrar</button>
-        <span className="text-xs text-ink-faint">{rows.length} de {all.length} cuentas · cada cuenta es un dueño (responsable financiero)</span>
+        <span className="text-xs text-ink-faint">{rows.length} de {all.length} cuentas · cada cuenta es un cliente (responsable financiero)</span>
       </form>
 
       {rows.length === 0 ? (
-        <Empty>No hay cuentas que coincidan. Los dueños se dan de alta en «Dueños».</Empty>
+        <Empty>No hay cuentas que coincidan. Los clientes se dan de alta en «Clientes».</Empty>
       ) : (
         <Card className="p-0 overflow-x-auto">
           <table className="w-full text-sm">

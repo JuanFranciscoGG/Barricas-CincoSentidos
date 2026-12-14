@@ -99,18 +99,18 @@ export default async function BarrelAccessPage({ params }: { params: Promise<{ i
             <dd>{locked ? `Bloqueado hasta ${formatTime(barrel.lockedUntil!)}` : barrel.failedPinAttempts}</dd>
           </dl>
           <p className="text-xs text-ink-faint mt-3">
-            Solo Dirección puede ver el PIN; se guarda cifrado y cada consulta queda en la auditoría. Los PIN configurados antes de esta
+            Solo un Administrador puede ver el PIN; se guarda cifrado y cada consulta queda en la auditoría. Los PIN configurados antes de esta
             función no se pueden recuperar: restablecelo y, cuando el cliente elija el nuevo, vas a poder verlo.
           </p>
 
           <div className="mt-4 border-l-2 border-brass pl-3 text-sm text-ink-soft">
-            <strong className="text-ink">Atención:</strong> este PIN es de la barrica y lo usan <strong>todos</strong> sus dueños. Restablecerlo invalida el PIN actual y cierra las sesiones de
-            {contacts.length ? ` ${contacts.map((c) => c.name).join(", ")}` : " todos los dueños"}; deberán usar el PIN nuevo.
+            <strong className="text-ink">Atención:</strong> este PIN es de la barrica y lo usan <strong>todos</strong> sus clientes. Restablecerlo invalida el PIN actual y cierra las sesiones de
+            {contacts.length ? ` ${contacts.map((c) => c.name).join(", ")}` : " todos los clientes"}; deberán usar el PIN nuevo.
           </div>
 
           <div className="mt-4 flex flex-col gap-4">
             {activeAssignments.length === 0 ? (
-              <p className="text-sm text-ink-soft">Primero agregá al menos un dueño a la barrica (más abajo, en «Dueños»).</p>
+              <p className="text-sm text-ink-soft">Primero agregá al menos un cliente a la barrica (más abajo, en «Clientes»).</p>
             ) : (
               <TokenIssuer
                 key="pin-issuer"
@@ -121,7 +121,7 @@ export default async function BarrelAccessPage({ params }: { params: Promise<{ i
                 barrelNumber={barrel.number}
                 confirmText={
                   barrel.pinHash
-                    ? `¿Restablecer el PIN de la barrica ${barrel.number}? Afecta a TODOS sus dueños: el PIN actual y todas las sesiones dejan de funcionar de inmediato.`
+                    ? `¿Restablecer el PIN de la barrica ${barrel.number}? Afecta a TODOS sus clientes: el PIN actual y todas las sesiones dejan de funcionar de inmediato.`
                     : undefined
                 }
               />
@@ -141,7 +141,7 @@ export default async function BarrelAccessPage({ params }: { params: Promise<{ i
           <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm mt-3">
             <dt className="text-ink-faint">Embotelladas</dt>
             <dd>{inventory.bottled ? inventory.total : "Todavía sin embotellar"}</dd>
-            <dt className="text-ink-faint">Asignadas a dueños</dt>
+            <dt className="text-ink-faint">Asignadas a clientes</dt>
             <dd>{inventory.allocated}</dd>
             <dt className="text-ink-faint">Ya dedicadas</dt>
             <dd>{inventory.giftedTotal}</dd>
@@ -152,7 +152,7 @@ export default async function BarrelAccessPage({ params }: { params: Promise<{ i
             </dd>
           </dl>
           <p className="text-xs text-ink-faint mt-3">
-            Las botellas de cada dueño salen de las embotelladas del proyecto. La suma de lo asignado más lo ya dedicado nunca puede superar ese total. Si el stock existente no se pudo atribuir a alguien, queda «sin asignar» hasta que lo repartas.
+            Las botellas de cada cliente salen de las embotelladas del proyecto. La suma de lo asignado más lo ya dedicado nunca puede superar ese total. Si el stock existente no se pudo atribuir a alguien, queda «sin asignar» hasta que lo repartas.
           </p>
 
           <div className="mt-5 border-t border-line pt-4">
@@ -184,9 +184,9 @@ export default async function BarrelAccessPage({ params }: { params: Promise<{ i
       </Card>
 
       <Card>
-        <CardTitle>Dueños</CardTitle>
+        <CardTitle>Clientes</CardTitle>
         <div className="mt-4 flex flex-col divide-y divide-line">
-          {activeAssignments.length === 0 && <p className="text-sm text-ink-faint py-2">Esta barrica no tiene dueños. Su página pública funciona igual.</p>}
+          {activeAssignments.length === 0 && <p className="text-sm text-ink-faint py-2">Esta barrica no tiene clientes. Su página pública funciona igual.</p>}
           {activeAssignments.map((a) => {
             const inv = byAssignment.get(a.id);
             return (
@@ -227,7 +227,7 @@ export default async function BarrelAccessPage({ params }: { params: Promise<{ i
         </div>
 
         <div className="mt-6 border-t border-line pt-5">
-          <h3 className="text-sm font-medium mb-3">Agregar un dueño nuevo</h3>
+          <h3 className="text-sm font-medium mb-3">Agregar un cliente nuevo</h3>
           <NewOwnerForm action={createOwnerForBarrelAction.bind(null, barrel.id)} />
           <p className="text-xs text-ink-faint mt-2">
             Queda habilitado para editar la historia y dedicar botellas, sin límite de botellas. Si querés limitarlo, cambiá el límite después.
@@ -235,12 +235,12 @@ export default async function BarrelAccessPage({ params }: { params: Promise<{ i
         </div>
 
         <details className="mt-5 max-w-md">
-          <summary className="text-sm text-ink-soft cursor-pointer">…o elegir un dueño ya cargado</summary>
+          <summary className="text-sm text-ink-soft cursor-pointer">…o elegir un cliente ya cargado</summary>
           <div className="mt-3">
           <AddForm
             action={addOwnerToBarrelAction.bind(null, barrel.id)}
             fieldName="ownerId"
-            label="Agregar un dueño"
+            label="Agregar un cliente"
             submitLabel="Agregar a la barrica"
             options={owners.filter((o) => !assigned.has(o.id)).map((o) => ({ id: o.id, label: o.name }))}
           />
@@ -249,7 +249,7 @@ export default async function BarrelAccessPage({ params }: { params: Promise<{ i
 
         {past.length > 0 && (
           <div className="mt-6">
-            <h2 className="text-xs font-semibold uppercase tracking-wide text-ink-faint mb-2">Historial de dueños</h2>
+            <h2 className="text-xs font-semibold uppercase tracking-wide text-ink-faint mb-2">Historial de clientes</h2>
             <ul className="text-sm text-ink-soft flex flex-col gap-1">
               {past.map((a) => (
                 <li key={a.id}>

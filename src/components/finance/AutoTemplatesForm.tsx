@@ -26,8 +26,8 @@ export function AutoTemplatesForm({ templates, current, editable }: { templates:
       <div>
         <p className="font-medium">Cargos automáticos</p>
         <p className="text-sm text-ink-soft">
-          Al crear una barrica (con su dueño) o iniciar un vino nuevo en ella, se aplica sola la plantilla del año que corresponda, con los
-          precios especiales del dueño o los generales. Lo que vence más adelante (mantenimiento, embotellado) queda como estimado, con su fecha.
+          Al crear una barrica (con su cliente) o iniciar un vino nuevo en ella, se aplica sola la plantilla del año que corresponda, con los
+          precios especiales del cliente o los generales. Lo que vence más adelante (mantenimiento, embotellado) queda como estimado, con su fecha.
         </p>
       </div>
       <div className="grid sm:grid-cols-3 gap-3">

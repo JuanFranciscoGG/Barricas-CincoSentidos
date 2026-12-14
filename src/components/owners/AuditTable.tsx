@@ -28,7 +28,7 @@ export function AuditTable({
             {rows.map((r) => (
               <tr key={r.id}>
                 <td className="px-5 py-2.5 text-ink-faint whitespace-nowrap">{formatDateTime(r.createdAt)}</td>
-                <td className="px-5 py-2.5">{r.actorType === "staff" ? (r.actorName ?? "Equipo") : r.actorType === "owner" ? "Dueño" : "Sistema"}</td>
+                <td className="px-5 py-2.5">{r.actorType === "staff" ? (r.actorName ?? "Equipo") : r.actorType === "owner" ? "Cliente" : "Sistema"}</td>
                 <td className="px-5 py-2.5 font-mono text-xs">{r.action}</td>
               </tr>
             ))}

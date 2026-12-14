@@ -298,7 +298,7 @@ export class FinanceRuleError extends Error {}
  */
 export function planObligations(charge: { originalMinor: number; discountMinor: number }, shares: ShareInput[], plan: InstallmentPlan): PlannedObligation[] {
   if (shares.length === 0) throw new FinanceRuleError("Indicá quién es responsable del cargo.");
-  if (new Set(shares.map((s) => s.ownerId)).size !== shares.length) throw new FinanceRuleError("Un dueño aparece dos veces en el reparto.");
+  if (new Set(shares.map((s) => s.ownerId)).size !== shares.length) throw new FinanceRuleError("Un cliente aparece dos veces en el reparto.");
   if (charge.discountMinor < 0 || charge.discountMinor > charge.originalMinor) throw new FinanceRuleError("El descuento no puede superar el importe.");
   const total = charge.originalMinor - charge.discountMinor;
 
@@ -308,7 +308,7 @@ export function planObligations(charge: { originalMinor: number; discountMinor: 
   if (fixed) {
     const sum = shares.reduce((a, s) => a + (s.fixedMinor ?? 0), 0);
     if (shares.some((s) => !Number.isInteger(s.fixedMinor) || s.fixedMinor! < 0)) throw new FinanceRuleError("Importes de reparto inválidos.");
-    if (sum !== total) throw new FinanceRuleError("La suma de los importes por dueño debe ser igual al total del cargo.");
+    if (sum !== total) throw new FinanceRuleError("La suma de los importes por cliente debe ser igual al total del cargo.");
     weights = shares.map((s) => s.fixedMinor!);
     percents = shares.map(() => null);
     if (total === 0) weights = shares.map(() => 1);

@@ -30,7 +30,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
         <SectionTitle>Todos los cobros</SectionTitle>
         <form className="flex flex-wrap items-end gap-2 text-sm">
           <select name="estado" defaultValue={sp.estado ?? ""} className="border border-line-strong bg-surface-2 px-2 py-2">
-            <option value="">Todos los estados</option><option value="confirmed">Confirmados</option><option value="pending">A confirmar</option><option value="rejected">Rechazados</option><option value="reversed">Revertidos</option>
+            <option value="">Todos los estados</option><option value="confirmed">Confirmados</option><option value="pending">A confirmar</option><option value="duplicate">Ya registrados</option><option value="rejected">Rechazados</option><option value="reversed">Revertidos</option>
           </select>
           <select name="moneda" defaultValue={sp.moneda ?? ""} className="border border-line-strong bg-surface-2 px-2 py-2"><option value="">Todas las monedas</option><option>USD</option><option>ARS</option><option>EUR</option></select>
           <input type="date" name="desde" defaultValue={sp.desde ?? ""} aria-label="Cobrado desde" className="border border-line-strong bg-surface-2 px-2 py-1.5" />

@@ -1,17 +1,19 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { requireAdminSession } from "@/lib/auth-guard";
-import { Card, CardTitle } from "@/components/ui/Card";
+import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { CreateOwnerForm } from "@/components/owners/AdminForms";
 import { AuditTable } from "@/components/owners/AuditTable";
 import { createOwnerAction } from "@/lib/actions/owners-admin";
+import { SearchBox, matchesQuery } from "@/components/ui/SearchBox";
 import { barrelPinBadge, ownerStatusBadge } from "./status";
 
-export default async function OwnersPage() {
+export default async function OwnersPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+  const q = ((await searchParams).q ?? "").trim();
   await requireAdminSession();
 
-  const [owners, barrels, audit, gifts] = await Promise.all([
+  const [allOwners, allBarrels, audit, gifts] = await Promise.all([
     prisma.owner.findMany({
       orderBy: { createdAt: "desc" },
       include: { assignments: { where: { endedAt: null }, include: { barrel: true } } },
@@ -24,23 +26,38 @@ export default async function OwnersPage() {
     prisma.gift.groupBy({ by: ["ownerId"], where: { status: "completed" }, _count: { _all: true } }),
   ]);
   const giftsBy = new Map(gifts.map((g) => [g.ownerId, g._count._all]));
+  // Search by owner (name, email, phone) or barrel number, in both tables.
+  const owners = allOwners.filter((o) => matchesQuery(q, o.name, o.email, o.phone, ...o.assignments.map((a) => a.barrel.number)));
+  const barrels = allBarrels.filter((b) => matchesQuery(q, b.number, ...b.ownerships.map((x) => x.owner.name)));
   const unowned = barrels.filter((b) => b.ownerships.length === 0);
 
   return (
     <div className="flex flex-col gap-8">
       <div>
-        <h1 className="text-2xl font-medium">Dueños y barricas</h1>
+        <h1 className="text-2xl font-medium">Clientes y barricas</h1>
         <p className="text-sm text-ink-soft mt-1 max-w-2xl">
-          Un dueño puede tener varias barricas y una barrica varios dueños. Cada barrica tiene un único PIN, compartido por todos sus dueños, y cada dueño tiene su propia cantidad de botellas para dedicar.
+          Un cliente puede tener varias barricas y una barrica varios clientes. Cada barrica tiene un único PIN, compartido por todos sus clientes, y cada cliente tiene su propia cantidad de botellas para dedicar.
         </p>
       </div>
+
+      <details className="group">
+        <summary className="cursor-pointer text-[0.7rem] uppercase tracking-[0.16em] text-ink-soft hover:text-brass-strong underline underline-offset-4 font-[family-name:var(--font-archivo)] w-fit">
+          Nuevo cliente
+        </summary>
+        <Card className="mt-3 max-w-lg">
+          <p className="text-sm text-ink-soft mb-4">Después de crearlo podés asignarlo a una o más barricas y repartirle botellas.</p>
+          <CreateOwnerForm action={createOwnerAction} />
+        </Card>
+      </details>
+
+      <SearchBox action="/dashboard/owners" q={q} placeholder="Buscar cliente o barrica — ej. Lucía, CS-031" />
 
       <Card className="p-0 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-line text-left text-xs uppercase tracking-wide text-ink-faint">
-                <th className="px-5 py-3 font-medium">Dueño</th>
+                <th className="px-5 py-3 font-medium">Cliente</th>
                 <th className="px-5 py-3 font-medium">Barricas</th>
                 <th className="px-5 py-3 font-medium">Estado</th>
                 <th className="px-5 py-3 font-medium">Botellas asignadas</th>
@@ -51,7 +68,7 @@ export default async function OwnersPage() {
               {owners.length === 0 && (
                 <tr>
                   <td colSpan={5} className="px-5 py-8 text-ink-faint">
-                    Todavía no hay dueños. Creá el primero abajo.
+                    {q ? `Ningún cliente coincide con «${q}».` : "Todavía no hay clientes. Creá el primero con «Nuevo cliente»."}
                   </td>
                 </tr>
               )}
@@ -100,7 +117,7 @@ export default async function OwnersPage() {
               <thead>
                 <tr className="border-b border-line text-left text-xs uppercase tracking-wide text-ink-faint">
                   <th className="px-5 py-3 font-medium">Barrica</th>
-                  <th className="px-5 py-3 font-medium">Dueños</th>
+                  <th className="px-5 py-3 font-medium">Clientes</th>
                   <th className="px-5 py-3 font-medium">PIN compartido</th>
                 </tr>
               </thead>
@@ -115,7 +132,7 @@ export default async function OwnersPage() {
                         </Link>
                         <span className="block text-xs text-ink-faint">{b.project.customer.name}</span>
                       </td>
-                      <td className="px-5 py-3 text-ink-soft">{b.ownerships.length ? b.ownerships.map((x) => x.owner.name).join(", ") : "Sin dueños"}</td>
+                      <td className="px-5 py-3 text-ink-soft">{b.ownerships.length ? b.ownerships.map((x) => x.owner.name).join(", ") : "Sin clientes"}</td>
                       <td className="px-5 py-3">
                         <Badge tone={pin.tone}>{pin.label}</Badge>
                       </td>
@@ -126,19 +143,17 @@ export default async function OwnersPage() {
             </table>
           </div>
         </Card>
-        {unowned.length > 0 && <p className="text-xs text-ink-faint mt-2">Las barricas sin dueños siguen mostrando su página pública; solo no se puede editar ni dedicar botellas.</p>}
+        {unowned.length > 0 && <p className="text-xs text-ink-faint mt-2">Las barricas sin clientes siguen mostrando su página pública; solo no se puede editar ni dedicar botellas.</p>}
       </section>
 
-      <Card>
-        <CardTitle>Nuevo dueño</CardTitle>
-        <p className="text-sm text-ink-soft mb-4">Después de crearlo podés asignarlo a una o más barricas y repartirle botellas.</p>
-        <CreateOwnerForm action={createOwnerAction} />
-      </Card>
-
-      <section>
-        <h2 className="text-xs font-semibold uppercase tracking-wide text-ink-faint mb-2">Registro de auditoría</h2>
-        <AuditTable rows={audit} />
-      </section>
+      <details className="group">
+        <summary className="cursor-pointer text-xs font-semibold uppercase tracking-wide text-ink-faint hover:text-brass-strong w-fit">
+          Registro de auditoría <span className="font-normal normal-case tracking-normal">· últimos {audit.length} movimientos</span>
+        </summary>
+        <div className="mt-2">
+          <AuditTable rows={audit} />
+        </div>
+      </details>
     </div>
   );
 }

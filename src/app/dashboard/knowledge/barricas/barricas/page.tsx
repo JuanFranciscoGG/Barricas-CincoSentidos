@@ -84,7 +84,7 @@ export default async function LibraryBarrelsPage({
                 <Link href={barrelPath(b.id)} className="font-medium hover:text-brass-strong">{b.number}</Link>
                 <IdentificationBadge status={b.identificationStatus} />
                 <span className="text-xs text-ink-faint">{b.identificationSource === "manual" ? "manual" : "automática"}</span>
-                {b._count.ownerships > 1 && <span className="text-xs text-ink-faint">{b._count.ownerships} dueños</span>}
+                {b._count.ownerships > 1 && <span className="text-xs text-ink-faint">{b._count.ownerships} clientes</span>}
                 <Link href={`${LIBRARY_PATH}/vista/${b.id}`} className="text-sm text-brass-strong hover:underline ml-auto">Vista del cliente</Link>
               </div>
               <div className="text-sm">

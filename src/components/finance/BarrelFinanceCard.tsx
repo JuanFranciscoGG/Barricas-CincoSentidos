@@ -38,12 +38,12 @@ export async function BarrelFinanceCard({ barrelId, canCharge }: { barrelId: str
       )}
       {active.length > 1 && (
         <details open={!resp.length}>
-          <summary className="text-sm cursor-pointer">Reparto entre dueños {resp.length ? "" : <span className="text-sev-med">· sin definir</span>}</summary>
+          <summary className="text-sm cursor-pointer">Reparto entre clientes {resp.length ? "" : <span className="text-sev-med">· sin definir</span>}</summary>
           <p className="text-xs text-ink-faint my-2">Se usa por defecto en cargos, plantillas y lotes. No cambia cargos ya generados.</p>
           {canCharge ? (
             <ResponsibilityEditor barrelId={barrelId} owners={active} current={Object.fromEntries(resp.map((r) => [r.ownerId, minorToDecimal(Math.round(Number(r.percent.toString()) * 100)).replace(/\.00$/, "")]))} />
           ) : (
-            <ul className="text-sm">{resp.map((r) => <li key={r.ownerId}>{active.find((o) => o.id === r.ownerId)?.name ?? "Ex dueño"}: {r.percent.toString()} %</li>)}</ul>
+            <ul className="text-sm">{resp.map((r) => <li key={r.ownerId}>{active.find((o) => o.id === r.ownerId)?.name ?? "Ex cliente"}: {r.percent.toString()} %</li>)}</ul>
           )}
         </details>
       )}

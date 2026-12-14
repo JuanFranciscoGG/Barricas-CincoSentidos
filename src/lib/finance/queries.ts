@@ -241,6 +241,7 @@ export const PAYMENT_STATUS_LABELS: Record<string, string> = {
   pending: "A confirmar",
   confirmed: "Confirmado",
   rejected: "Rechazado",
+  duplicate: "Ya registrado",
   reversed: "Revertido",
 };
 export const PAYMENT_SOURCE_LABELS: Record<string, string> = {

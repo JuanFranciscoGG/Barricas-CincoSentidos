@@ -195,7 +195,7 @@ describe("customer story", () => {
 
   it("never exposes owners, even on a barrel with several owners", async () => {
     const x = await barrel("SAINT MARTIN B La N°3 2024");
-    for (const name of ["Ana Dueña Secreta", "Bruno Dueño Secreto"]) {
+    for (const name of ["Ana Clienta Secreta", "Bruno Cliente Secreto"]) {
       const o = await prisma.owner.create({ data: { name, email: `${name.split(" ")[0]}@privado.test` } });
       await prisma.barrelOwnership.create({ data: { barrelId: x.barrel.id, ownerId: o.id, allocation: 12 } });
     }

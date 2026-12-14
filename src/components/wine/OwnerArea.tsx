@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { shareImageToWhatsApp, shareNote } from "@/components/wine/share-image";
 import { useRouter } from "next/navigation";
 import {
   getOwnerStatus,
@@ -103,15 +104,15 @@ export function OwnerArea({ token, wine, stateLabel = "En crianza" }: { token: s
         {!owner && (
           <>
             <p style={{ margin: "16px 0 0", fontSize: 18, lineHeight: 1.6, color: "rgba(243,235,224,.85)", maxWidth: "32em" }}>
-              Hay vinos que merecen compartirse. Los dueños de esta barrica pueden dedicar una botella a alguien especial y descargar una dedicatoria digital.
+              Hay vinos que merecen compartirse. Los clientes de esta barrica pueden dedicar una botella a alguien especial y descargar una dedicatoria digital.
             </p>
             {status && !status.authenticated && !status.ownerConfigured ? (
               <p className="cs-sans" style={{ marginTop: 24, fontSize: 12, color: "rgba(243,235,224,.7)" }}>
-                El acceso de los dueños de esta barrica todavía no está activado.
+                El acceso de los clientes de esta barrica todavía no está activado.
               </p>
             ) : (
               <button onClick={() => requireOwner("gift")} className="cs-sans inline-flex items-center justify-between gap-4 active:scale-[.97]" style={{ ...btnLight, marginTop: 28, minWidth: 260 }}>
-                SOY DUEÑO — INGRESAR CON EL PIN <span style={{ fontSize: 14 }}>→</span>
+                SOY CLIENTE — INGRESAR CON EL PIN <span style={{ fontSize: 14 }}>→</span>
               </button>
             )}
           </>
@@ -138,7 +139,7 @@ export function OwnerArea({ token, wine, stateLabel = "En crianza" }: { token: s
             </div>
             {owner.givers.length > 0 && (
               <div style={{ marginTop: 22 }}>
-                <div className="cs-sans" style={{ ...label, color: "rgba(243,235,224,.72)" }}>{owner.inventory.bottled ? "DISPONIBLES POR DUEÑO" : "PROMESAS POR DUEÑO"}</div>
+                <div className="cs-sans" style={{ ...label, color: "rgba(243,235,224,.72)" }}>{owner.inventory.bottled ? "DISPONIBLES POR CLIENTE" : "PROMESAS POR CLIENTE"}</div>
                 {owner.givers.map((g) => (
                   <div key={g.ownerId} className="flex justify-between gap-4" style={{ padding: "10px 0", borderBottom: "1px solid rgba(243,235,224,.2)" }}>
                     <span style={{ fontSize: 20 }}>{g.name}</span>
@@ -276,11 +277,11 @@ function PinDialog({ token, onClose, onUnlocked }: { token: string; onClose: () 
   }
 
   return (
-    <Sheet title="Ingresá tu PIN" step="ACCESO DEL DUEÑO" onClose={onClose}>
+    <Sheet title="Ingresá tu PIN" step="ACCESO DEL CLIENTE" onClose={onClose}>
       <form onSubmit={submit}>
         <h3 className="font-normal" style={{ margin: 0, fontSize: "clamp(34px,6vw,48px)", lineHeight: 1, letterSpacing: "-0.025em" }}>Ingresá tu PIN</h3>
         <p style={{ margin: "14px 0 0", fontSize: 16, lineHeight: 1.55, color: "var(--cs-ink-soft)" }}>
-          Solo el dueño de esta barrica puede editar su historia o dedicar botellas. Todo lo de esta página es privado: se ve solo con el PIN.
+          Solo el cliente de esta barrica puede editar su historia o dedicar botellas. Todo lo de esta página es privado: se ve solo con el PIN.
         </p>
         <label className="block" style={{ marginTop: 28 }}>
           <span className="cs-eyebrow">PIN DE 6 NÚMEROS</span>
@@ -409,22 +410,10 @@ function GiftDialog({
     const text = `${final.recipient}, te dediqué una botella de ${wine.name}, de mi barrica en Cinco Sentidos.
 
 Descubrí sus vinos en la tienda oficial: ${STORE_URL}`;
-    let file: File | null = null;
-    try {
-      file = new File([final.blob], dedicationFileName(final.recipient), { type: "image/png" });
-    } catch {}
-    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
-      try {
-        await navigator.share({ files: [file], text });
-        return setNote("Se abrió el menú para compartir. Si elegiste WhatsApp, terminá el envío desde ahí.");
-      } catch (e) {
-        if (e instanceof Error && e.name === "AbortError") return;
-      }
-    }
-    download();
-    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener");
-    setNote("Descargamos la dedicatoria y abrimos WhatsApp. Elegí el chat y adjuntá la imagen: WhatsApp no permite adjuntarla automáticamente desde el navegador.");
+    const note = shareNote(await shareImageToWhatsApp(final.blob, dedicationFileName(final.recipient), text), "la dedicatoria");
+    if (note) setNote(note);
   }
+
 
   const stepLabel = step === "form" ? "01 / 03 — LA DEDICATORIA" : step === "confirm" ? "02 / 03 — CONFIRMACIÓN" : "03 / 03 — LISTA";
   const h3 = { margin: 0, fontSize: "clamp(34px,6vw,48px)", lineHeight: 1, letterSpacing: "-0.025em" } as const;
@@ -472,7 +461,7 @@ Descubrí sus vinos en la tienda oficial: ${STORE_URL}`;
               </p>
             )}
             <p className="cs-sans" style={{ margin: "10px 0 0", fontSize: 11, lineHeight: 1.5, color: "var(--cs-ink-faint)" }}>
-              El PIN es compartido por todos los dueños de la barrica, así que esta elección registra a quién se atribuye la dedicatoria; no verifica identidad.
+              El PIN es compartido por todos los clientes de la barrica, así que esta elección registra a quién se atribuye la dedicatoria; no verifica identidad.
             </p>
           </fieldset>
           <label className="block" style={{ marginTop: 32 }}>

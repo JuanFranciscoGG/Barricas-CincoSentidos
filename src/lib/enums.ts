@@ -5,8 +5,8 @@ export const ROLES = ["owner_admin", "enologo", "comercial", "customer"] as cons
 export type Role = (typeof ROLES)[number];
 
 export const ROLE_LABELS: Record<Role, string> = {
-  owner_admin: "Dirección",
-  enologo: "Enólogo",
+  owner_admin: "Administrador",
+  enologo: "Encargado de barricas",
   comercial: "Comercial",
   customer: "Cliente",
 };

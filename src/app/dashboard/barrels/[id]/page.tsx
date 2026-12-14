@@ -105,7 +105,7 @@ export default async function BarrelDetailPage({
       )}
       {creada && !barrel.pinHash && (
         <div className="rounded-md border border-brass-strong/40 bg-brass-tint px-4 py-2.5 text-sm flex flex-wrap items-center justify-between gap-2">
-          <span>Último paso: mandale a los dueños el enlace para elegir el PIN de la barrica.</span>
+          <span>Último paso: mandale a los clientes el enlace para elegir el PIN de la barrica.</span>
           <Link href={barrelPath(barrelId, "/pin")} className="text-xs font-semibold uppercase tracking-wide underline underline-offset-2">
             Generar enlace y mandarlo por WhatsApp →
           </Link>
@@ -131,9 +131,13 @@ export default async function BarrelDetailPage({
           <Link href="/dashboard/barrels" className="text-sm text-ink-faint hover:text-brass-strong">
             ← Barricas
           </Link>
-          <Link href={`/dashboard/customers/${project.customerId}`} className="block text-sm text-ink-faint hover:text-brass-strong mt-1">
-            {project.customer.name}
-          </Link>
+          {isAdmin ? (
+            <Link href={`/dashboard/owners?q=${encodeURIComponent(barrel.number)}`} className="block text-sm text-ink-faint hover:text-brass-strong mt-1">
+              {project.customer.name}
+            </Link>
+          ) : (
+            <span className="block text-sm text-ink-faint mt-1">{project.customer.name}</span>
+          )}
           <h1 className="text-2xl font-medium mt-0.5">
             <span className="font-mono text-brass-strong">{barrel.number}</span> · {project.name}
           </h1>
@@ -247,11 +251,11 @@ export default async function BarrelDetailPage({
 
         {adminInfo && (
           <Card>
-            <CardTitle>Acceso, dueños e inventario</CardTitle>
+            <CardTitle>Acceso, clientes e inventario</CardTitle>
             <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm mt-3">
               <dt className="text-ink-faint">PIN</dt>
               <dd><Badge tone={barrelPinBadge(barrel).tone}>{barrelPinBadge(barrel).label}</Badge></dd>
-              <dt className="text-ink-faint">Dueños activos</dt>
+              <dt className="text-ink-faint">Clientes activos</dt>
               <dd>{adminInfo[1]}</dd>
               <dt className="text-ink-faint">Embotelladas</dt>
               <dd>{adminInfo[0].bottled ? adminInfo[0].total : "Todavía sin embotellar"}</dd>
@@ -261,7 +265,7 @@ export default async function BarrelDetailPage({
               <dd>{adminInfo[0].unallocated}</dd>
             </dl>
             <Link href={`${base}/pin`} className="inline-block mt-4 text-sm text-brass-strong underline underline-offset-4">
-              Ver PIN, dueños y botellas →
+              Ver PIN, clientes y botellas →
             </Link>
           </Card>
         )}

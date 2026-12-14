@@ -104,8 +104,8 @@ export async function applyAutoCharges(productionId: string, actor: Actor): Prom
   let shares: ShareInput[];
   if (responsibility.length) shares = responsibility.map((r) => ({ ownerId: r.ownerId, percent: Math.round(Number(r.percent) * 100) }));
   else if (owners.length === 1) shares = [{ ownerId: owners[0].ownerId, percent: 10000 }];
-  else if (owners.length === 0) return { status: "skipped", reason: "La barrica no tiene dueño: los cargos se generan cuando tenga uno." };
-  else return { status: "skipped", reason: "La barrica es compartida y no tiene reparto definido entre sus dueños." };
+  else if (owners.length === 0) return { status: "skipped", reason: "La barrica no tiene cliente: los cargos se generan cuando tenga uno." };
+  else return { status: "skipped", reason: "La barrica es compartida y no tiene reparto definido entre sus clientes." };
 
   // Due dates follow the wine's start; the charge is issued (and priced) today.
   const refDate: IsoDate = dateToIso(production.startDate) ?? dateToIso(production.createdAt)!;

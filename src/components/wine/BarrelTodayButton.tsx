@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { shareImageToWhatsApp, shareNote } from "@/components/wine/share-image";
 import { Sheet } from "@/components/wine/OwnerArea";
 import { getBarrelToday } from "@/lib/actions/barrel-today";
 import { drawBarrelToday, todayFileName } from "@/components/wine/barrelToday";
@@ -63,22 +64,10 @@ export function BarrelTodayButton({ token, barrelNumber, wineName }: { token: st
   async function share() {
     if (!image) return;
     const text = `Así va mi barrica ${barrelNumber} hoy — ${wineName}, de Cinco Sentidos.`;
-    let file: File | null = null;
-    try {
-      file = new File([image.blob], image.name, { type: "image/png" });
-    } catch {}
-    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
-      try {
-        await navigator.share({ files: [file], text });
-        return setNote("Se abrió el menú para compartir. Si elegiste WhatsApp, terminá el envío desde ahí.");
-      } catch (e) {
-        if (e instanceof Error && e.name === "AbortError") return;
-      }
-    }
-    download();
-    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener");
-    setNote("Descargamos la imagen y abrimos WhatsApp. Elegí el chat y adjuntala: WhatsApp no permite adjuntarla automáticamente desde el navegador.");
+    const note = shareNote(await shareImageToWhatsApp(image.blob, image.name, text), "la imagen");
+    if (note) setNote(note);
   }
+
 
   const btn = { background: "var(--cs-ink)", color: "var(--cs-paper)", padding: "15px 20px", fontSize: 11, fontWeight: 500, letterSpacing: "0.18em" } as const;
 

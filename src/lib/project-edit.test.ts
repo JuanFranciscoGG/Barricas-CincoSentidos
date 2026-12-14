@@ -46,7 +46,7 @@ async function fixture() {
   const op = await prisma.operation.create({
     data: { projectId: p.id, operationTypeId: type.id, date: new Date(2026, 2, 20), notes: "original", completed: true, customerVisible: false },
   });
-  const owner = await prisma.owner.create({ data: { name: "Dueño" } });
+  const owner = await prisma.owner.create({ data: { name: "Cliente" } });
   await prisma.barrelOwnership.create({ data: { ownerId: owner.id, barrelId: p.barrels[0].id, allocation: 10 } });
   return { p, op, type, other };
 }

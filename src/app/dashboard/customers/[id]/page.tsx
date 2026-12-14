@@ -45,7 +45,7 @@ export default async function CustomerDetailPage({
       )}
       {alta === "coduenio" && (
         <div className="rounded-md bg-sev-low-bg text-sev-low px-4 py-2.5 text-sm">
-          Cliente creado. Para sumarlo como codueño, abrí la barrica y en «Acceso, dueños e inventario» usá «Agregar dueño».
+          Cliente creado. Para sumarlo a otra barrica, abrí la barrica y en «Acceso, clientes e inventario» usá «Agregar cliente».
         </div>
       )}
       <div className="flex items-start justify-between gap-4">
