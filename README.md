@@ -49,17 +49,44 @@ checklist, in Spanish) is in `docs/auditoria-2026-12/`.
 
 ### Staff logins
 
-Logins live in the database (`User` table, bcrypt hash only). Manage them from your own terminal:
+Logins live in the database (`User` table, bcrypt hash only). There are two jobs:
+
+| Role in the DB | Shown as | Can do |
+|---|---|---|
+| `owner_admin` | **Administrador** | Everything: barrels, clients (Clientes), PINs, finances and the team's logins |
+| `enologo` | **Encargado de barricas** | Barrels, operations and Conocimiento. No clients, PINs, finances or users |
+
+(`comercial` still exists for older logins but is no longer offered for new ones.) Permissions are
+checked on the server in every action and page, not only by hiding links.
+
+**Day to day, from the panel:** an Administrador manages logins in **Usuarios**
+(`/dashboard/usuarios`): create, rename, change job, reset a password, block and unblock. Every
+staff member changes their own password in **Mi contraseña** (link at the top right). The rules live
+in `src/lib/staff-users.ts` (tests in `src/lib/staff-users.test.ts`):
+
+- passwords are 12–72 characters and cannot contain the username, «Cinco Sentidos» or «barrica»;
+- nobody can block themself or remove their own Administrador job, and at least one active
+  Administrador always remains;
+- blocking a login or changing its password ends all its open sessions on the next request; a job
+  change also takes effect on the next request;
+- a blocked login keeps its row (history points to it); it is marked in the password hash
+  (`src/lib/staff-disabled.ts`), so no schema change was needed;
+- every change is in the audit log, never with the password.
+
+**From the terminal** (same rules for blocking; useful before the first Administrador exists):
 
 ```bash
-npm run db:users list                 # who can sign in
+npm run db:users list                 # who can sign in (blocked ones are marked)
 npm run db:users add                  # create a login, or change a password / name / role
 npm run db:users disable <login>      # block a login
 ```
 
-`add` asks for the username (or email), name, role and a hidden password (10+ characters). Nothing is
-written to files or shell history. The very first administrator can also be created non-interactively
-with `ADMIN_PASSWORD=... npm run db:admins` (see `prisma/set-admins.ts`), which is what `db:setup` uses.
+`add` asks for the username (or email), name, role and a hidden password (12+ characters). Nothing is
+written to files or shell history.
+
+> **Careful with `npm run db:admins`** (`prisma/set-admins.ts`, also run by `db:setup`): it sets ONE
+> administrator from `ADMIN_EMAIL` / `ADMIN_PASSWORD` and **blocks every other staff login**. Use it
+> only to create the very first administrator or to recover access — never to add a person.
 
 ### Changing the database schema
 
@@ -93,7 +120,7 @@ src/proxy.ts                 Coarse auth gate (Next's renamed "middleware")
 
 ## What's built vs. what's next
 
-**Working end-to-end:** auth, the mobile-first quick-log flow, customers, projects,
+**Working end-to-end:** auth and team logins (Usuarios), the mobile-first quick-log flow, customers, projects,
 barrels, stages, the operation-type library, the Knowledge Layer (schema + resolver +
 staff authoring screen), the public barrel page (`/wine/[token]`), barrel owners and PINs,
 barrel notes, bottling-record creation from the staff side, and the barrel library
