@@ -178,8 +178,8 @@ export async function rejectPaymentAction(paymentId: string, reason: string) {
   return run("payment.confirm", (a) => svc.rejectPayment(paymentId, reason, a), "Pago rechazado. No afecta el saldo.");
 }
 
-export async function requestPaymentInfoAction(paymentId: string, note: string) {
-  return run("payment.confirm", (a) => svc.requestPaymentInfo(paymentId, note, a), "Pedido de información anotado. Contactá al cliente por el medio habitual.");
+export async function markPaymentAlreadyRegisteredAction(paymentId: string, matchedPaymentId: string) {
+  return run("payment.confirm", (a) => svc.markPaymentAlreadyRegistered(paymentId, matchedPaymentId, a), "Listo: quedó como ya registrado. No se imputó nada y el saldo no cambia.");
 }
 
 export async function allocatePaymentAction(paymentId: string, allocations: AllocationInput[]) {

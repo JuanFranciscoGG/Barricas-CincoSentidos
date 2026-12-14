@@ -44,7 +44,7 @@ async function barrel(ownerCount: number, start = new Date(`${todayIso()}T00:00:
   await prisma.wineProject.update({ where: { id: project.id }, data: { barrelId: b.id } });
   const owners = [];
   for (let i = 0; i < ownerCount; i++) {
-    const o = await prisma.owner.create({ data: { name: `Dueño ${seq}-${i}` } });
+    const o = await prisma.owner.create({ data: { name: `Cliente ${seq}-${i}` } });
     await prisma.barrelOwnership.create({ data: { barrelId: b.id, ownerId: o.id } });
     owners.push(o);
   }
@@ -111,7 +111,7 @@ describe("automatic charges", () => {
     const again = await auto.applyAutoCharges(one.production.id, admin);
     assert.equal(again.status, "skipped");
     const none = await barrel(0);
-    assert.match((await auto.applyAutoCharges(none.production.id, admin) as { reason: string }).reason, /no tiene dueño/);
+    assert.match((await auto.applyAutoCharges(none.production.id, admin) as { reason: string }).reason, /no tiene cliente/);
     const two = await barrel(2);
     assert.match((await auto.applyAutoCharges(two.production.id, admin) as { reason: string }).reason, /reparto/);
   });

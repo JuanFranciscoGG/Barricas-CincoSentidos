@@ -10,7 +10,7 @@ export default async function BatchPage() {
   return (
     <div className="flex flex-col gap-5">
       <SectionTitle>Mantenimiento anual en lote</SectionTitle>
-      <p className="text-sm text-ink-soft max-w-3xl">Genera el concepto periódico (por defecto, mantenimiento) para todas las barricas con dueño activo. Revisá la vista previa: podés excluir barricas o cambiar el precio de una en particular sin tocar el catálogo.</p>
+      <p className="text-sm text-ink-soft max-w-3xl">Genera el concepto periódico (por defecto, mantenimiento) para todas las barricas con cliente activo. Revisá la vista previa: podés excluir barricas o cambiar el precio de una en particular sin tocar el catálogo.</p>
       <BatchForm ctx={ctx} existing={existing} today={todayInArgentina()} />
     </div>
   );

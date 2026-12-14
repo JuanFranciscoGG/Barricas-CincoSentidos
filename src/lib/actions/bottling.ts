@@ -95,7 +95,7 @@ export async function updateBottlingRecordAction(recordId: string, _prev: Bottli
       prisma.barrelOwnership.findMany({ where: { endedAt: null, allocation: { gt: 0 }, barrel: { projectId: record.projectId } }, include: { gifts: { where: { status: "completed" }, select: { id: true } } } }),
     ]);
     const minimum = gifted + reserved.reduce((n, a) => n + Math.max(0, a.allocation - a.gifts.length), 0);
-    if ((bottleCount ?? 0) < minimum) return { error: `No puede ser menos de ${minimum}: ya hay botellas dedicadas o reservadas para dueños con límite.` };
+    if ((bottleCount ?? 0) < minimum) return { error: `No puede ser menos de ${minimum}: ya hay botellas dedicadas o reservadas para clientes con límite.` };
   }
 
   await prisma.bottlingRecord.update({

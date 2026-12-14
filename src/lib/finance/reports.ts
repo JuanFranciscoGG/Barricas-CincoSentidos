@@ -190,7 +190,7 @@ export async function buildFinanceReport(f: FinanceFilters, scope: "filtered" | 
     },
     {
       name: "Resumen por barrica",
-      columns: [{ header: "Barrica", type: "text" }, { header: "Modelo", type: "text", width: 26 }, { header: "Dueños", type: "text", width: 30 }, { header: "Vino actual", type: "text", width: 26 }, { header: "Moneda", type: "text", width: 9 }, { header: "Cargos de la barrica", type: "money" }, { header: "Cargos de vinos", type: "money" }, { header: "Pagado", type: "money" }, { header: "Saldo", type: "money" }],
+      columns: [{ header: "Barrica", type: "text" }, { header: "Modelo", type: "text", width: 26 }, { header: "Clientes", type: "text", width: 30 }, { header: "Vino actual", type: "text", width: 26 }, { header: "Moneda", type: "text", width: 9 }, { header: "Cargos de la barrica", type: "money" }, { header: "Cargos de vinos", type: "money" }, { header: "Pagado", type: "money" }, { header: "Saldo", type: "money" }],
       rows: barrelRows,
       totals: totalsByCurrency(barrelRows, 4, [5, 6, 7, 8], 0, 9),
     },

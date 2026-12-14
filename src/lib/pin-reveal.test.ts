@@ -20,7 +20,7 @@ async function barrelWithOwner() {
     include: { barrels: true },
   });
   const barrel = p.barrels[0];
-  const owner = await prisma.owner.create({ data: { name: "Dueño" } });
+  const owner = await prisma.owner.create({ data: { name: "Cliente" } });
   await prisma.barrelOwnership.create({ data: { barrelId: barrel.id, ownerId: owner.id } });
   return barrel;
 }

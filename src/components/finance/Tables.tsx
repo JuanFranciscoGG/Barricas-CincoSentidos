@@ -92,7 +92,7 @@ export function PaymentTable({ rows, perms, showOwner = false }: { rows: Payment
         </thead>
         <tbody className="divide-y divide-line">
           {rows.map((p) => (
-            <tr key={p.id} className={p.status === "rejected" || p.status === "reversed" ? "opacity-60" : "hover:bg-surface-2"}>
+            <tr key={p.id} className={p.status === "rejected" || p.status === "reversed" || p.status === "duplicate" ? "opacity-60" : "hover:bg-surface-2"}>
               <td className={td}><Date_ d={p.date} /><div className="text-xs text-ink-faint">{PAYMENT_SOURCE_LABELS[p.source] ?? p.source}</div></td>
               {showOwner && <td className={td}><Link href={`/dashboard/finanzas/cuentas/${p.ownerId}`} className="hover:text-brass-strong">{p.ownerName}</Link></td>}
               <td className={`${td} text-right tabular-nums whitespace-nowrap`}>

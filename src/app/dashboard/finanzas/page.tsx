@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireFinance } from "@/lib/finance/guard";
-import { loadDashboard } from "@/lib/finance/queries";
+import { loadDashboard, loadPayments } from "@/lib/finance/queries";
 import { todayInArgentina } from "@/lib/finance/compute";
 import { isIsoDate } from "@/lib/finance/money";
 import { formatMoney } from "@/lib/finance/format";
@@ -13,7 +13,11 @@ export default async function FinanceDashboard({ searchParams }: { searchParams:
   const today = todayInArgentina();
   const from = isIsoDate(sp.desde) ? sp.desde : `${today.slice(0, 4)}-01-01`;
   const to = isIsoDate(sp.hasta) ? sp.hasta : today;
-  const d = await loadDashboard({ from, to }, today);
+  const [d, reported] = await Promise.all([
+    loadDashboard({ from, to }, today),
+    // Payments customers reported from their barrel page, waiting for staff to verify and allocate.
+    loadPayments({ status: "pending", source: "customer_report" }),
+  ]);
   const has = (p: string) => s.perms.has(p as never);
 
   return (
@@ -48,6 +52,42 @@ export default async function FinanceDashboard({ searchParams }: { searchParams:
           <span className="text-xs text-ink-faint">Cada moneda se muestra por separado: no se suman ni se convierten.</span>
         </form>
       </section>
+
+      {reported.length > 0 && (
+        <section className="flex flex-col gap-3">
+          <SectionTitle action={<Link href="/dashboard/finanzas/pagos?estado=pending" className="text-xs text-brass-strong hover:underline">Ver todos los pagos a confirmar</Link>}>
+            Pagos avisados por clientes ({reported.length})
+          </SectionTitle>
+          <Card className="p-0 overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead><tr className="border-b border-line"><th className={th}>Fecha</th><th className={th}>Cliente</th><th className={th}>Barrica</th><th className={`${th} text-right`}>Importe</th><th className={th}>Detalle</th><th className={th}></th></tr></thead>
+              <tbody className="divide-y divide-line">
+                {reported.map((p) => (
+                  <tr key={p.id} className="hover:bg-surface-2 align-top">
+                    <td className={td}><Date_ d={p.date} /></td>
+                    <td className={td}><Link href={`/dashboard/finanzas/cuentas/${p.ownerId}`} className="hover:text-brass-strong">{p.ownerName}</Link></td>
+                    <td className={`${td} text-ink-soft`}>{p.barrelNumber ?? "—"}</td>
+                    <td className={`${td} text-right tabular-nums whitespace-nowrap`}>{formatMoney(p.amountMinor, p.currency)}</td>
+                    <td className={`${td} text-ink-soft`}>
+                      {[p.methodLabel, p.reference].filter(Boolean).join(" · ") || "—"}
+                      {p.customerNote && <span className="block text-xs text-ink-faint">«{p.customerNote}»</span>}
+                      {p.proofUrl && <span className="block text-xs text-ink-faint">Con comprobante</span>}
+                      {p.infoRequested && <span className="block text-xs text-sev-med">Pediste más información: {p.infoRequested}</span>}
+                    </td>
+                    <td className={`${td} text-right whitespace-nowrap`}>
+                      {has("payment.confirm") ? (
+                        <Link href={`/dashboard/finanzas/pagos/${p.id}`} className="text-brass-strong underline underline-offset-4">Revisar y asignar</Link>
+                      ) : (
+                        <Link href={`/dashboard/finanzas/pagos/${p.id}`} className="text-ink-soft underline underline-offset-4">Ver</Link>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Card>
+        </section>
+      )}
 
       <section className="flex flex-col gap-3">
         <SectionTitle action={<Link href="/dashboard/finanzas/proyeccion" className="text-xs text-brass-strong hover:underline">Ver proyección</Link>}>Próximos vencimientos</SectionTitle>

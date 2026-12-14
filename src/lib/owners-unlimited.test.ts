@@ -62,7 +62,7 @@ describe("owners without a bottle limit", () => {
   it("bottles can be promised while aging, and a limit can be set back to 0 (no limit) after gifting", async () => {
     const barrel = await bottledBarrel(5);
     await prisma.bottlingRecord.deleteMany({ where: { project: { barrels: { some: { id: barrel.id } } } } });
-    const o = await svc.createOwner({ name: "Dueño" }, staff);
+    const o = await svc.createOwner({ name: "Cliente" }, staff);
     await svc.assignOwner(o.id, barrel.id, {}, staff);
     await svc.createGift({ barrelId: barrel.id, sessionVersion: 0 }, { ownerId: o.id, recipientName: "X", idempotencyKey: key() });
     assert.equal((await svc.getInventory(barrel.id)).owners[0].remaining, svc.PRE_BOTTLING_CAP - 1);

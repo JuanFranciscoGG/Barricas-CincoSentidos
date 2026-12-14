@@ -183,7 +183,7 @@ export function TemplateApply({ ctx, templates, existing, today, initial }: { ct
       {barrel && (
         <fieldset className="border border-line p-3 flex flex-col gap-2 max-w-xl">
           <legend className="px-1 text-[0.65rem] uppercase tracking-[0.16em] text-ink-faint">Responsables (%)</legend>
-          {shared && !barrel.responsibility.length && <p className="text-xs text-sev-med">Barrica compartida sin reparto definido: indicá el porcentaje de cada dueño (no se asume partes iguales).</p>}
+          {shared && !barrel.responsibility.length && <p className="text-xs text-sev-med">Barrica compartida sin reparto definido: indicá el porcentaje de cada cliente (no se asume partes iguales).</p>}
           {barrel.owners.filter((o) => o.active).map((o) => (
             <label key={o.ownerId} className="flex items-center gap-3 text-sm"><span className="flex-1">{o.name}</span><Input value={shares[o.ownerId] ?? ""} onChange={(e) => setShares((s) => ({ ...s, [o.ownerId]: e.target.value }))} inputMode="decimal" className="!w-24" aria-label={`Porcentaje de ${o.name}`} /></label>
           ))}

@@ -68,7 +68,7 @@ export default async function CustomersPage() {
                 Crear y seguir con la barrica
               </SubmitButton>
               <SubmitButton name="next" value="only" variant="secondary" pendingLabel="Creando…">
-                Solo crear (codueño)
+                Solo crear (otro cliente)
               </SubmitButton>
             </div>
           </ActionForm>

@@ -101,7 +101,7 @@ export function TokenIssuer({
           <code className="block text-xs break-all bg-bg-alt px-2 py-2 select-all">{state.activationUrl}</code>
           <p className="text-xs text-ink-soft">
             Vence el {formatDateTime(state.expiresAt!)} y sirve una sola vez. Se muestra solo ahora: si lo perdés, generá uno nuevo (el anterior queda sin efecto).
-            El PIN es de la barrica: quien lo configure lo comparte con los demás dueños. <strong>Nada se envió automáticamente</strong> — copialo y entregalo por un canal de confianza.
+            El PIN es de la barrica: quien lo configure lo comparte con los demás clientes. <strong>Nada se envió automáticamente</strong> — copialo y entregalo por un canal de confianza.
           </p>
           <div className="flex flex-wrap gap-2">
             <CopyButton text={state.activationUrl} label="Copiar enlace" />
@@ -142,7 +142,7 @@ export function CreateOwnerForm({ action }: { action: Action }) {
         <Feedback state={state} />
         <div>
           <Button type="submit" disabled={pending}>
-            {pending ? "Creando…" : "Crear dueño"}
+            {pending ? "Creando…" : "Crear cliente"}
           </Button>
         </div>
       </div>
@@ -237,7 +237,7 @@ export function NewOwnerForm({ action }: { action: Action }) {
         <Feedback state={state} />
         <div>
           <Button type="submit" size="sm" disabled={pending}>
-            {pending ? "Agregando…" : "Agregar dueño"}
+            {pending ? "Agregando…" : "Agregar cliente"}
           </Button>
         </div>
       </div>

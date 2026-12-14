@@ -180,7 +180,7 @@ export function ChargeForm({ ctx, today, initial, mode = "charge" }: { ctx: Entr
           <Field label="2 · Barrica" htmlFor="cf-barrel" hint={ownerId && ownerBarrels.length === 0 ? "Este cliente no tiene barricas." : undefined}>
             <Select id="cf-barrel" value={barrelId} onChange={(e) => select({ barrelId: e.target.value })} disabled={!ownerId}>
               <option value="">Sin barrica (concepto general)</option>
-              {ownerBarrels.map((b) => <option key={b.id} value={b.id}>{b.number}{b.owners.find((o) => o.ownerId === ownerId)?.active ? "" : " (ya no es dueño)"}</option>)}
+              {ownerBarrels.map((b) => <option key={b.id} value={b.id}>{b.number}{b.owners.find((o) => o.ownerId === ownerId)?.active ? "" : " (ya no es cliente)"}</option>)}
             </Select>
           </Field>
           <Field label="Vino (producción)" htmlFor="cf-prod">
@@ -254,14 +254,14 @@ export function ChargeForm({ ctx, today, initial, mode = "charge" }: { ctx: Entr
         {barrel && (
           <fieldset className="border border-line p-3 flex flex-col gap-2">
             <legend className="px-1 text-[0.65rem] uppercase tracking-[0.16em] text-ink-faint">Responsables {sharedBarrel ? "· barrica compartida" : ""}</legend>
-            {sharedBarrel && !barrel.responsibility.length && <p className="text-xs text-sev-med">Esta barrica tiene varios dueños y no tiene reparto definido: indicá quién paga y cuánto (no se asume partes iguales).</p>}
+            {sharedBarrel && !barrel.responsibility.length && <p className="text-xs text-sev-med">Esta barrica tiene varios clientes y no tiene reparto definido: indicá quién paga y cuánto (no se asume partes iguales).</p>}
             <div className="flex gap-3 text-xs">
               <label className="flex items-center gap-1"><input type="radio" checked={shareMode === "percent"} onChange={() => { setShareMode("percent"); setShares(ownerId ? { [ownerId]: "100" } : {}); }} /> Porcentajes</label>
               <label className="flex items-center gap-1"><input type="radio" checked={shareMode === "fixed"} onChange={() => { setShareMode("fixed"); setShares({}); }} /> Importes fijos</label>
             </div>
             {barrel.owners.filter((o) => o.active || shares[o.ownerId]).map((o) => (
               <label key={o.ownerId} className="flex items-center gap-3 text-sm">
-                <span className="flex-1">{o.name}{!o.active && <span className="text-ink-faint"> (ex dueño)</span>}</span>
+                <span className="flex-1">{o.name}{!o.active && <span className="text-ink-faint"> (ex cliente)</span>}</span>
                 <Input value={shares[o.ownerId] ?? ""} onChange={(e) => setShares((s) => ({ ...s, [o.ownerId]: e.target.value }))} inputMode="decimal" placeholder={shareMode === "percent" ? "%" : currency} className="!w-28" />
               </label>
             ))}

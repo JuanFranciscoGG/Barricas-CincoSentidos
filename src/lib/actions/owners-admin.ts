@@ -91,7 +91,7 @@ export async function updateOwnerAction(ownerId: string, _prev: AdminState, fd: 
 
 export async function setOwnerStatusAction(ownerId: string, status: "active" | "disabled", _prev: AdminState, _fd: FormData): Promise<AdminState> {
   void _fd;
-  return run((a) => setOwnerStatus(ownerId, status, a), status === "disabled" ? "Dueño deshabilitado: ya no se lo puede elegir al dedicar botellas." : "Dueño restaurado.");
+  return run((a) => setOwnerStatus(ownerId, status, a), status === "disabled" ? "Cliente deshabilitado: ya no se lo puede elegir al dedicar botellas." : "Cliente restaurado.");
 }
 
 // --- Assignments & allocations -------------------------------------------
@@ -99,8 +99,8 @@ export async function setOwnerStatusAction(ownerId: string, status: "active" | "
 /** From a barrel's page: add an owner (optionally with an initial allocation). */
 export async function addOwnerToBarrelAction(barrelId: string, _prev: AdminState, fd: FormData): Promise<AdminState> {
   const ownerId = str(fd, "ownerId");
-  if (!ownerId) return { error: "Elegí un dueño." };
-  return run((a) => assignOwner(ownerId, barrelId, { allocation: intOrZero(fd, "allocation") }, a).then(() => undefined), "Dueño agregado a la barrica.");
+  if (!ownerId) return { error: "Elegí un cliente." };
+  return run((a) => assignOwner(ownerId, barrelId, { allocation: intOrZero(fd, "allocation") }, a).then(() => undefined), "Cliente agregado a la barrica.");
 }
 
 /** From a barrel's page: create a new owner and add them to the barrel in one step. */
@@ -108,7 +108,7 @@ export async function createOwnerForBarrelAction(barrelId: string, _prev: AdminS
   return run(async (a) => {
     const owner = await createOwner({ name: str(fd, "name"), phone: str(fd, "phone"), email: str(fd, "email") }, a);
     await assignOwner(owner.id, barrelId, {}, a);
-  }, "Dueño creado y agregado a la barrica.");
+  }, "Cliente creado y agregado a la barrica.");
 }
 
 /** From an owner's page: add a barrel (optionally with an initial allocation). */
@@ -134,7 +134,7 @@ export async function updateAssignmentAction(assignmentId: string, _prev: AdminS
 
 export async function revokeAssignmentAction(assignmentId: string, _prev: AdminState, _fd: FormData): Promise<AdminState> {
   void _fd;
-  return run((a) => revokeAssignment(assignmentId, a), "Dueño quitado de la barrica. Se cerraron las sesiones; para dejar fuera a quien ya conoce el PIN, restablecelo.");
+  return run((a) => revokeAssignment(assignmentId, a), "Cliente quitado de la barrica. Se cerraron las sesiones; para dejar fuera a quien ya conoce el PIN, restablecelo.");
 }
 
 // --- Shared barrel PIN & access ------------------------------------------

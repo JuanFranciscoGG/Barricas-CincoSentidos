@@ -57,7 +57,7 @@ export default async function EditProjectPage({
         </Link>
         <h1 className="text-2xl font-medium mt-1">{selected.isCurrent ? "Editar proyecto" : "Editar vino anterior"}</h1>
         <p className="text-sm text-ink-soft mt-1">
-          {project.customer.name}. Los cambios actualizan el proyecto existente y se reflejan en la página pública de la barrica. Las barricas, los dueños, el inventario y las fotos no se modifican desde acá.
+          {project.customer.name}. Los cambios actualizan el proyecto existente y se reflejan en la página pública de la barrica. Las barricas, los clientes, el inventario y las fotos no se modifican desde acá.
         </p>
       </div>
 
