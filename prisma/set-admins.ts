@@ -8,6 +8,7 @@ import "dotenv/config";
 import { randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { prisma } from "../src/lib/prisma";
+import { DISABLED_HASH_PREFIX } from "../src/lib/staff-disabled";
 
 const email = (process.env.ADMIN_EMAIL ?? "prueba").trim().toLowerCase();
 const name = process.env.ADMIN_NAME?.trim() || "Usuario de prueba";
@@ -31,7 +32,7 @@ async function main() {
     select: { id: true, email: true },
   });
   for (const u of obsolete) {
-    await prisma.user.update({ where: { id: u.id }, data: { passwordHash: await bcrypt.hash(randomBytes(32).toString("hex"), 10) } });
+    await prisma.user.update({ where: { id: u.id }, data: { passwordHash: DISABLED_HASH_PREFIX + (await bcrypt.hash(randomBytes(32).toString("hex"), 10)) } });
     console.log(`login disabled: ${u.email}`);
   }
 }
